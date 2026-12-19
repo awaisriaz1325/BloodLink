@@ -1,6 +1,6 @@
 # BloodLink: tools and technologies (finalised)
 
-Date: 2026-12-19 · Status: awaiting approval
+Date: 2026-12-19 · Status: approved 2026-12-19
 
 ## Intent
 
@@ -20,8 +20,8 @@ launch phase without a rewrite.
 
 ## Constraints
 
-- Android first. Min SDK: likely 23 because of Firebase. TODO(verify) when
-  the project is created.
+- Android first. Measured from the Phase 0 build: min SDK 24 (Flutter's
+  default), target and compile SDK 36. Re-check when Firebase is added.
 - Firebase project supplied by the owner before Phase 1. Phase 0 does not
   need it.
 - `google-services.json` and any keys stay out of git.
@@ -34,6 +34,7 @@ Versions checked on pub.dev and the Flutter release feed on 2026-12-19.
 | Area | Choice | Version |
 |---|---|---|
 | SDK | Flutter stable / Dart | 3.50.3 / 3.14.3 |
+| Material widgets | material_ui (flutter.dev; replaces the deprecated `package:flutter/material.dart` since Flutter 3.47) | ^1.14.0 |
 | State | flutter_riverpod (no code generation) | ^3.5.0 |
 | Routing | go_router | ^18.2.1 |
 | Firebase | firebase_core / firebase_auth / cloud_firestore | ^5.3.0 / ^7.2.0 / ^7.3.0 |

@@ -1,1 +1,95 @@
 # BloodLink
+
+A real-time blood request network that connects patients, verified donors,
+hospitals and blood banks, starting with Rawalpindi and Islamabad.
+
+A request reaches compatible, eligible donors nearby within seconds.
+Donors see only an approximate distance, and contact details stay private
+until a donor accepts.
+
+Built with Flutter (Android first) and Firebase. It is also a COMSATS
+CSC303 Mobile Application Development lab final.
+
+## Status
+
+| Phase | Scope | State |
+|---|---|---|
+| 0 | Foundations: project, Riverpod, go_router, Material 3 theme, font, lints, CI | Done |
+| 1 | Onboarding and auth | Next |
+| 2–8 | Requests, matching, responses, device features, admin, launch | Planned |
+
+## Requirements
+
+- Flutter **3.50.3** stable (Dart 3.14.3)
+- Android phone or emulator running **Android 7.0 (API 24) or newer**
+
+## Run on your Android phone
+
+1. Turn on **Developer options** and **USB debugging** on the phone, and
+   connect it by USB.
+2. From the project folder:
+
+   ```bash
+   flutter pub get
+   ```
+
+   ```bash
+   flutter devices
+   ```
+
+   ```bash
+   flutter run
+   ```
+
+To build an installable debug APK instead:
+
+```bash
+flutter build apk --debug
+```
+
+The APK is written to `build/app/outputs/flutter-apk/app-debug.apk`.
+
+## Checks
+
+```bash
+flutter analyze
+```
+
+```bash
+flutter test
+```
+
+GitHub Actions runs format, analyze and test on every push
+(`.github/workflows/ci.yml`).
+
+## Project layout
+
+```
+lib/
+  main.dart                 Entry point: ProviderScope + BloodLinkApp
+  app/                      App-wide wiring
+    app.dart                MaterialApp.router, themes from providers
+    router.dart             go_router config and route paths
+    theme/                  Material 3 light/dark themes, theme mode state
+  core/                     Code shared by features (widgets, utilities)
+  features/<feature>/       One folder per feature
+    presentation/           Screens and widgets
+    domain/                 Models and business rules (added as needed)
+    data/                   Repositories and data sources (added as needed)
+assets/fonts/               Inter font (SIL Open Font License)
+docs/superpowers/           Stack decisions and phase plans
+```
+
+## Tech stack
+
+See `docs/superpowers/specs/2026-12-19-tech-stack-design.md` for every
+package, its version and why it was chosen.
+
+Note: from Flutter 3.47, Material widgets come from the
+`material_ui` package (`package:material_ui/material_ui.dart`), not
+`package:flutter/material.dart`, which is deprecated.
+
+## Secrets
+
+Never commit `google-services.json`, `firebase_options.dart`, keystores,
+`key.properties` or `.env` files. They are listed in `.gitignore`.
