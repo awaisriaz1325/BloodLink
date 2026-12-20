@@ -1,7 +1,7 @@
 rules_version = '2';
 
-// BloodLink Firestore security rules, v4 (Phase 4: responses, self-shared
-// contacts, donation counts).
+// BloodLink Firestore security rules, v5 (Phase 6: admin moderation and
+// reports, on top of v4's responses, contacts and donation counts).
 // Deny by default: anything not matched below is refused.
 // Source of truth is this file; tests live in firestore/test/.
 service cloud.firestore {
@@ -28,7 +28,7 @@ service cloud.firestore {
       return data.keys().hasOnly([
           'displayName', 'role', 'bloodGroup', 'available',
           'lastDonationAt', 'createdAt', 'updatedAt',
-          'donationCount', 'criticalCount', 'lastCountedRequestId'])
+          'donationCount', 'criticalCount', 'lastCountedRequestId', 'admin'])
         && data.keys().hasAll([
           'displayName', 'role', 'available', 'createdAt', 'updatedAt'])
         && data.displayName is string
@@ -52,6 +52,17 @@ service cloud.firestore {
         && after.get('criticalCount', 0) == before.get('criticalCount', 0)
         && after.get('lastCountedRequestId', null)
              == before.get('lastCountedRequestId', null);
+    }
+
+    // The admin flag is set only in the Firebase console, never by the app.
+    function sameAdmin(before, after) {
+      return after.get('admin', false) == before.get('admin', false);
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid))
+             .data.get('admin', false) == true;
     }
 
     function validContact(data) {
@@ -321,7 +332,21 @@ service cloud.firestore {
             || getAfter(lockPath(request.auth.uid)).data.requestId
                  != requestId);
 
-      // Requests are kept for history; staff tools come in Phase 6.
+      // An admin moderates: verify, flag, or close an open request as
+      // fulfilled or cancelled. Nothing else about the request changes.
+      // The owner's lock then points at a closed request, which the owner
+      // may delete (see requestLocks).
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['verified', 'flagged', 'status', 'updatedAt'])
+        && request.resource.data.verified is bool
+        && request.resource.data.get('flagged', false) is bool
+        && (request.resource.data.status == resource.data.status
+            || (resource.data.status == 'open'
+                && request.resource.data.status in ['fulfilled', 'cancelled']))
+        && request.resource.data.updatedAt == request.time;
+
+      // Requests are kept for history.
       allow delete: if false;
 
       // Offers to help. The donor and the requester read them; nobody else.
@@ -391,18 +416,47 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    // A user's report about a request, one per person per request
+    // (id: requestId_reporterUid). Only an admin reads and resolves them.
+    match /reports/{reportId} {
+      allow read: if isAdmin();
+
+      allow create: if hasProfile()
+        && request.resource.data.keys().hasOnly([
+             'requestId', 'reporterUid', 'reason', 'status', 'createdAt'])
+        && request.resource.data.keys().hasAll([
+             'requestId', 'reporterUid', 'reason', 'status', 'createdAt'])
+        && request.resource.data.reporterUid == request.auth.uid
+        && request.resource.data.requestId is string
+        && reportId == request.resource.data.requestId + '_' + request.auth.uid
+        && exists(requestPath(request.resource.data.requestId))
+        && request.resource.data.reason
+             in ['fake', 'wrong_details', 'contact_in_post', 'other']
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status'])
+        && request.resource.data.status == 'resolved';
+
+      allow delete: if false;
+    }
+
     match /users/{uid} {
       allow read: if isSelf(uid);
       allow create: if isSelf(uid)
         && validProfile(request.resource.data)
         && request.resource.data.createdAt == request.time
-        && sameCounts({}, request.resource.data);
+        && sameCounts({}, request.resource.data)
+        && request.resource.data.get('admin', false) == false;
       // A normal save leaves the counters alone; only the counting batch,
       // checked against the donated response, moves them.
       allow update: if isSelf(uid)
         && ((validProfile(request.resource.data)
              && request.resource.data.createdAt == resource.data.createdAt
-             && sameCounts(resource.data, request.resource.data))
+             && sameCounts(resource.data, request.resource.data)
+             && sameAdmin(resource.data, request.resource.data))
             || validCount(uid));
       // Account deletion arrives with a Cloud Function in Phase 7.
       allow delete: if false;
