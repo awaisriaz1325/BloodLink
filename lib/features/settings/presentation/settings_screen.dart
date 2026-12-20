@@ -2,6 +2,7 @@ import 'package:bloodlink/app/theme/theme_mode_controller.dart';
 import 'package:bloodlink/features/hospitals/data/asset_hospital_repository.dart';
 import 'package:bloodlink/features/hospitals/presentation/hospital_picker.dart';
 import 'package:bloodlink/features/location/presentation/location_providers.dart';
+import 'package:bloodlink/features/shake/presentation/shake_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -85,6 +86,19 @@ class SettingsScreen extends ConsumerWidget {
           Text(
             'Used when location is off. Stored only on this phone.',
             style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 24),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            secondary: const Icon(Icons.vibration),
+            title: const Text('Shake to request'),
+            subtitle: const Text(
+              'Shake the phone to start an urgent request. You still check '
+              'it and tap Post.',
+            ),
+            value: ref.watch(shakeToRequestProvider),
+            onChanged: (on) =>
+                ref.read(shakeToRequestProvider.notifier).set(enabled: on),
           ),
         ],
       ),

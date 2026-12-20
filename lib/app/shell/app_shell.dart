@@ -3,6 +3,7 @@ import 'package:bloodlink/features/matching/presentation/match_providers.dart';
 import 'package:bloodlink/features/matching/presentation/new_match_listener.dart';
 import 'package:bloodlink/features/requests/presentation/outbox_providers.dart';
 import 'package:bloodlink/features/responses/presentation/trip_host.dart';
+import 'package:bloodlink/features/shake/presentation/shake_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -48,8 +49,10 @@ class _AppShellState extends ConsumerState<AppShell> {
     );
 
     return Scaffold(
-      body: OutboxHost(
-        child: TripHost(child: NewMatchListener(child: shell)),
+      body: ShakeListener(
+        child: OutboxHost(
+          child: TripHost(child: NewMatchListener(child: shell)),
+        ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: shell.currentIndex,

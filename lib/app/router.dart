@@ -31,6 +31,7 @@ abstract final class AppRoutes {
   static const String radar = '/radar';
   static const String requests = '/requests';
   static const String newRequest = '/requests/new';
+  static const String newRequestFromShake = '$newRequest?from=shake';
   static const String donate = '/donate';
   static const String impact = '/impact';
   static const String settings = '/settings';
@@ -105,7 +106,9 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'new',
-                    builder: (context, state) => const NewRequestScreen(),
+                    builder: (context, state) => NewRequestScreen(
+                      fromShake: state.uri.queryParameters['from'] == 'shake',
+                    ),
                   ),
                   GoRoute(
                     path: ':id',

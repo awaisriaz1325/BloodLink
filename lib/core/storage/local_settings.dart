@@ -26,6 +26,10 @@ abstract interface class LocalSettings {
   /// Requests this donor hid with "Not for me". Stays on the phone.
   Set<String> get dismissedRequestIds;
   Future<void> dismissRequest(String id);
+
+  /// Shake gesture opens an urgent request form. Off by default.
+  bool get shakeToRequest;
+  Future<void> setShakeToRequest(bool enabled);
 }
 
 /// [LocalSettings] backed by SharedPreferences.
@@ -38,6 +42,7 @@ class SharedPrefsLocalSettings implements LocalSettings {
   static const String matchRadiusKmKey = 'match_radius_km';
   static const String offeredRequestIdsKey = 'offered_request_ids';
   static const String dismissedRequestIdsKey = 'dismissed_request_ids';
+  static const String shakeToRequestKey = 'shake_to_request';
 
   final SharedPreferencesWithCache _prefs;
 
@@ -51,6 +56,7 @@ class SharedPrefsLocalSettings implements LocalSettings {
           matchRadiusKmKey,
           offeredRequestIdsKey,
           dismissedRequestIdsKey,
+          shakeToRequestKey,
         },
       ),
     );
@@ -112,6 +118,13 @@ class SharedPrefsLocalSettings implements LocalSettings {
   @override
   Future<void> dismissRequest(String id) =>
       _setIds(dismissedRequestIdsKey, dismissedRequestIds..add(id));
+
+  @override
+  bool get shakeToRequest => _prefs.getBool(shakeToRequestKey) ?? false;
+
+  @override
+  Future<void> setShakeToRequest(bool enabled) =>
+      _prefs.setBool(shakeToRequestKey, enabled);
 }
 
 /// Overridden in `main()` with a ready [SharedPrefsLocalSettings], and in

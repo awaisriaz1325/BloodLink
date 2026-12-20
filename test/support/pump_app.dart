@@ -5,6 +5,7 @@ import 'package:bloodlink/core/network/connectivity_service.dart';
 import 'package:bloodlink/core/storage/local_settings.dart';
 import 'package:bloodlink/features/impact/domain/donation_log.dart';
 import 'package:bloodlink/features/requests/domain/pending_request_store.dart';
+import 'package:bloodlink/features/shake/presentation/shake_providers.dart';
 import 'package:bloodlink/core/time/clock.dart';
 import 'package:bloodlink/features/auth/data/firebase_auth_repository.dart';
 import 'package:bloodlink/features/hospitals/data/asset_hospital_repository.dart';
@@ -44,6 +45,7 @@ Future<ProviderContainer> pumpApp(
   FakeConnectivityService? connectivity,
   FakePendingRequestStore? pendingRequests,
   FakeDonationLogStore? donationLog,
+  FakeShakeService? shakes,
   List<Override> overrides = const [],
 }) async {
   await tester.pumpWidget(
@@ -78,6 +80,8 @@ Future<ProviderContainer> pumpApp(
         donationLogStoreProvider.overrideWithValue(
           donationLog ?? FakeDonationLogStore(),
         ),
+        // No real sensors in tests.
+        shakeServiceProvider.overrideWithValue(shakes ?? FakeShakeService()),
         ...overrides,
       ],
       child: const BloodLinkApp(),

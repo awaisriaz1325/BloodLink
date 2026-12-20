@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:bloodlink/app/router.dart';
 import 'package:bloodlink/app/session/session_providers.dart';
 import 'package:bloodlink/core/format/date_format.dart';
 import 'package:bloodlink/core/time/clock.dart';
+import 'package:bloodlink/features/hospitals/data/asset_hospital_repository.dart';
 import 'package:bloodlink/features/hospitals/domain/hospital.dart';
+import 'package:bloodlink/features/location/presentation/location_providers.dart';
 import 'package:bloodlink/features/hospitals/presentation/hospital_picker.dart';
 import 'package:bloodlink/features/profile/domain/blood_group.dart';
 import 'package:bloodlink/features/profile/presentation/blood_group_chips.dart';
@@ -17,7 +21,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class NewRequestScreen extends ConsumerStatefulWidget {
-  const NewRequestScreen({super.key});
+  const NewRequestScreen({this.fromShake = false, super.key});
+
+  /// Opened by a shake: start as Critical at "my area", with a banner.
+  final bool fromShake;
 
   @override
   ConsumerState<NewRequestScreen> createState() => _NewRequestScreenState();
@@ -34,6 +41,25 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> {
   DateTime? _customDeadline;
   bool _posting = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.fromShake) {
+      _urgency = Urgency.critical;
+      unawaited(_prefillArea());
+    }
+  }
+
+  Future<void> _prefillArea() async {
+    final areaId = ref.read(areaHospitalIdProvider);
+    if (areaId == null) return;
+    final catalog = await ref.read(hospitalCatalogProvider.future);
+    final hospital = catalog.byId(areaId);
+    if (hospital != null && mounted && _hospital == null) {
+      setState(() => _hospital = hospital);
+    }
+  }
 
   DateTime _deadline(DateTime now) =>
       _customDeadline ?? now.add(_urgency.defaultDeadline);
@@ -177,6 +203,16 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (widget.fromShake)
+                  Card(
+                    color: theme.colorScheme.tertiaryContainer,
+                    child: const ListTile(
+                      leading: Icon(Icons.vibration),
+                      title: Text(
+                        'Started by a shake. Check the details, then post.',
+                      ),
+                    ),
+                  ),
                 if (blocked)
                   Card(
                     color: theme.colorScheme.secondaryContainer,

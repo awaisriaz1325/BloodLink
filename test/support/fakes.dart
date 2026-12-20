@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bloodlink/core/network/connectivity_service.dart';
+import 'package:bloodlink/features/shake/domain/shake_service.dart';
 import 'package:bloodlink/features/impact/domain/donation_log.dart';
 import 'package:bloodlink/features/requests/domain/pending_request_store.dart';
 
@@ -27,7 +28,15 @@ class FakeLocalSettings implements LocalSettings {
     this.themeMode = ThemeMode.system,
     this.areaHospitalId,
     this.matchRadiusKm = 10,
+    this.shakeToRequest = false,
   });
+
+  @override
+  bool shakeToRequest;
+
+  @override
+  Future<void> setShakeToRequest(bool enabled) async =>
+      shakeToRequest = enabled;
 
   @override
   String? areaHospitalId;
@@ -551,4 +560,16 @@ class FakeDonationLogStore implements DonationLogStore {
   Future<List<DonationEntry>> all() async =>
       _entries.values.toList()
         ..sort((a, b) => b.donatedAt.compareTo(a.donatedAt));
+}
+
+/// Shakes on demand.
+class FakeShakeService implements ShakeService {
+  final _controller = StreamController<void>.broadcast();
+
+  bool get listening => _controller.hasListener;
+
+  void shake() => _controller.add(null);
+
+  @override
+  Stream<void> shakes() => _controller.stream;
 }
