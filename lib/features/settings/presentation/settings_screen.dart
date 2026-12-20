@@ -1,5 +1,5 @@
 import 'package:bloodlink/app/theme/theme_mode_controller.dart';
-import 'package:bloodlink/features/hospitals/data/asset_hospital_repository.dart';
+import 'package:bloodlink/features/hospitals/data/hospital_providers.dart';
 import 'package:bloodlink/features/hospitals/presentation/hospital_picker.dart';
 import 'package:bloodlink/features/location/presentation/location_providers.dart';
 import 'package:bloodlink/features/shake/presentation/shake_providers.dart';

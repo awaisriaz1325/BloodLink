@@ -1,6 +1,6 @@
 import 'package:bloodlink/core/geo/geo_coord.dart';
 import 'package:bloodlink/core/storage/local_settings.dart';
-import 'package:bloodlink/features/hospitals/data/asset_hospital_repository.dart';
+import 'package:bloodlink/features/hospitals/data/hospital_providers.dart';
 import 'package:bloodlink/features/location/domain/location_service.dart';
 import 'package:bloodlink/features/location/presentation/location_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

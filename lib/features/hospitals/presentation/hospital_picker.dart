@@ -1,4 +1,4 @@
-import 'package:bloodlink/features/hospitals/data/asset_hospital_repository.dart';
+import 'package:bloodlink/features/hospitals/data/hospital_providers.dart';
 import 'package:bloodlink/features/hospitals/domain/hospital.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';

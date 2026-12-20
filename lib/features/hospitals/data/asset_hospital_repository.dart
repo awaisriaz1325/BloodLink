@@ -2,10 +2,9 @@ import 'dart:convert';
 
 import 'package:bloodlink/features/hospitals/domain/hospital.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Loads the curated list bundled in `assets/data/hospitals.json`.
-/// Phase 6 adds a live source on top of this.
+/// Loads the curated list bundled in `assets/data/hospitals.json`, the
+/// fallback that works offline and on first launch.
 class AssetHospitalRepository {
   const AssetHospitalRepository();
 
@@ -26,7 +25,3 @@ class AssetHospitalRepository {
     );
   }
 }
-
-final hospitalCatalogProvider = FutureProvider<HospitalCatalog>(
-  (ref) => const AssetHospitalRepository().load(),
-);

@@ -10,12 +10,16 @@ import 'package:bloodlink/features/shake/presentation/shake_providers.dart';
 import 'package:bloodlink/core/time/clock.dart';
 import 'package:bloodlink/features/auth/data/firebase_auth_repository.dart';
 import 'package:bloodlink/features/hospitals/data/asset_hospital_repository.dart';
+import 'package:bloodlink/features/hospitals/data/hospital_providers.dart';
 import 'package:bloodlink/features/location/presentation/location_providers.dart';
 import 'package:bloodlink/features/radar/presentation/map_tiles.dart';
 import 'package:bloodlink/features/responses/data/firestore_response_repository.dart';
 import 'package:bloodlink/features/profile/data/firestore_profile_repository.dart';
 import 'package:bloodlink/features/requests/data/firestore_request_repository.dart';
+import 'package:bloodlink/features/hospitals/data/overpass_hospital_api.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,10 +31,15 @@ final testNow = DateTime(2026, 12, 20, 12);
 
 /// Asset loading is real IO, which widget tests' fake clock never waits
 /// for, so tests read the same bundled file directly.
-final testHospitalCatalogOverride = hospitalCatalogProvider.overrideWith(
+final testHospitalCatalogOverride = bundledHospitalsProvider.overrideWith(
   (ref) async => AssetHospitalRepository.parse(
     File(AssetHospitalRepository.assetPath).readAsStringSync(),
   ),
+);
+
+/// No network in tests: the live hospital source returns nothing.
+final _noHospitalsClient = MockClient(
+  (_) async => http.Response('{"elements": []}', 200),
 );
 
 /// Pumps the whole app with in-memory fakes in place of Firebase.
@@ -48,6 +57,7 @@ Future<ProviderContainer> pumpApp(
   FakeDonationLogStore? donationLog,
   FakeShakeService? shakes,
   FakeAdminRepository? admin,
+  OverpassHospitalApi? hospitalApi,
   List<Override> overrides = const [],
 }) async {
   final requestRepo = requests ?? FakeRequestRepository();
@@ -73,6 +83,9 @@ Future<ProviderContainer> pumpApp(
           location ?? FakeLocationService(),
         ),
         testHospitalCatalogOverride,
+        hospitalApiProvider.overrideWithValue(
+          hospitalApi ?? OverpassHospitalApi(_noHospitalsClient),
+        ),
         // No map tile downloads in tests.
         mapTileLayerProvider.overrideWithValue(const SizedBox.shrink()),
         connectivityServiceProvider.overrideWithValue(

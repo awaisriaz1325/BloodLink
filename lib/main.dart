@@ -1,3 +1,5 @@
+import 'package:bloodlink/features/hospitals/data/hospital_providers.dart';
+import 'package:bloodlink/features/hospitals/data/sqlite_hospital_cache.dart';
 import 'package:bloodlink/app/app.dart';
 import 'package:bloodlink/core/storage/app_database.dart';
 import 'package:bloodlink/core/storage/local_settings.dart';
@@ -23,6 +25,7 @@ Future<void> main() async {
       overrides: [
         localSettingsProvider.overrideWithValue(settings),
         donationLogStoreProvider.overrideWithValue(SqliteDonationLogStore(db)),
+        hospitalCacheProvider.overrideWithValue(SqliteHospitalCache(db)),
         pendingRequestStoreProvider.overrideWithValue(
           SqlitePendingRequestStore(db),
         ),

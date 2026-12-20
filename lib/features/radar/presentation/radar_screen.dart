@@ -2,7 +2,7 @@ import 'package:bloodlink/app/router.dart';
 import 'package:bloodlink/app/session/session_providers.dart';
 import 'package:bloodlink/app/shell/app_drawer.dart';
 import 'package:bloodlink/core/geo/geo_coord.dart';
-import 'package:bloodlink/features/hospitals/data/asset_hospital_repository.dart';
+import 'package:bloodlink/features/hospitals/data/hospital_providers.dart';
 import 'package:bloodlink/features/hospitals/domain/hospital.dart';
 import 'package:bloodlink/features/location/presentation/location_providers.dart';
 import 'package:bloodlink/features/location/presentation/location_sheet.dart';
