@@ -19,8 +19,9 @@ CSC303 Mobile Application Development lab final.
 | 2 | Requests core: tabs + Drawer, post/feed/detail with Hero, curated hospitals, rules v2 | Done |
 | 3 | Location and matching: permission flow, area fallback, For me feed, distance bands, live OSM radar, rules v3 | Done |
 | 4 | Responses and arrival: offers, confirm/decline, self-shared contacts, live trip status, auto-arrive, donation counting, Impact badges, rules v4 | Done |
-| 5 | Device features | Next |
-| 6–8 | Hospitals API and admin, notifications, launch | Planned |
+| 5 | Device features: donor-card scan (camera + on-device ML Kit), shake to request, SQLite offline queue, donation history (DataTable) | Done |
+| 6 | Hospitals API, staff and admin | Next |
+| 7–8 | Notifications, launch | Planned |
 
 ## Requirements
 
@@ -128,6 +129,13 @@ What the rules allow today (v4):
 - **On the way:** the donor's phone shares a distance band and a rough ETA
   (distance ÷ 25 km/h), at most every 30 s, and marks "Arrived" within
   150 m of the hospital, only while the app is open.
+- **Donor card scan (Phase 5):** the photo is read on the phone by ML Kit
+  and deleted straight after; only the blood group you confirm is saved.
+  The camera plugin's microphone permission is removed from the app.
+- **On this phone only (SQLite `bloodlink.db`):** requests posted while
+  offline, until they send, and your donation history.
+- **Shake to request** is off by default (Settings). It only opens the
+  form; nothing posts without your tap.
 - Map tiles come from OpenStreetMap (© OpenStreetMap contributors), used
   lightly under its tile usage policy.
 

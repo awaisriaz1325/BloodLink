@@ -1,8 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- The camera plugin asks for the microphone for video; we only take
-         photos of donor cards, so it is removed. -->
+    <!-- The camera plugin asks for the microphone (video) and, on Android 9
+         and older, shared storage. We only take card photos into the app's
+         own cache, which needs neither, so both are removed. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"
+        tools:node="remove"/>
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        tools:node="remove"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
         tools:node="remove"/>
     <!-- Location is read only while the app is open (no background access).
          Coarse is enough for matching; fine is for Phase 4 arrival. -->

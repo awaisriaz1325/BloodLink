@@ -49,6 +49,10 @@ android {
             // TODO(phase-8): Replace with a secret release signing config.
             // Signing with the shared debug key until then, so test APKs work.
             signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }
