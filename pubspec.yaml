@@ -1,7 +1,7 @@
 name: bloodlink
 description: "BloodLink: a real-time blood request network connecting patients, verified donors and hospitals."
 publish_to: 'none'
-version: 0.7.0+7
+version: 0.8.0+8
 
 environment:
   sdk: ^3.14.3
