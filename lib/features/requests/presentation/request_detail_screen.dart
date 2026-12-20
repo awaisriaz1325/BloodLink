@@ -106,7 +106,7 @@ class RequestDetailScreen extends ConsumerWidget {
                 children: [
                   ListTile(
                     leading: const Icon(Icons.local_hospital),
-                    title: Text(r.hospitalName),
+                    title: SelectableText(r.hospitalName),
                     subtitle: const Text('Hospital'),
                   ),
                   if ((here, r.location) case (final a?, final b?))

@@ -5,6 +5,7 @@ import 'package:bloodlink/features/admin/presentation/admin_screen.dart';
 import 'package:bloodlink/features/auth/presentation/sign_in_screen.dart';
 import 'package:bloodlink/app/shell/app_shell.dart';
 import 'package:bloodlink/features/donate/presentation/donate_screen.dart';
+import 'package:bloodlink/features/help/presentation/faq_screen.dart';
 import 'package:bloodlink/features/help/presentation/help_screen.dart';
 import 'package:bloodlink/features/hospitals/presentation/hospitals_screen.dart';
 import 'package:bloodlink/features/impact/presentation/impact_screen.dart';
@@ -38,6 +39,7 @@ abstract final class AppRoutes {
   static const String settings = '/settings';
   static const String hospitals = '/hospitals';
   static const String help = '/help';
+  static const String helpFaq = '/help/faq';
   static const String admin = '/admin';
   static const String editProfile = '/profile/edit';
 
@@ -156,6 +158,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.help,
         builder: (context, state) => const HelpScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.helpFaq,
+        builder: (context, state) => const FaqScreen(),
       ),
       GoRoute(
         path: AppRoutes.admin,

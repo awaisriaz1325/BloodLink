@@ -79,8 +79,18 @@ class _ImpactBody extends StatelessWidget {
         const SizedBox(height: 24),
         Text('Badges', style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
-        for (final b in impact.earned) _BadgeCard(badge: b, earned: true),
-        for (final b in impact.locked) _BadgeCard(badge: b, earned: false),
+        GridView.count(
+          crossAxisCount: MediaQuery.sizeOf(context).width >= 600 ? 3 : 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+          childAspectRatio: 1.1,
+          children: [
+            for (final b in impact.earned) _BadgeCard(badge: b, earned: true),
+            for (final b in impact.locked) _BadgeCard(badge: b, earned: false),
+          ],
+        ),
         const SizedBox(height: 24),
         Text('Donation history', style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
@@ -115,15 +125,30 @@ class _BadgeCard extends StatelessWidget {
       label: '${badge.title}, ${earned ? 'Earned' : 'Locked'}. $_how',
       excludeSemantics: true,
       child: Card(
-        child: ListTile(
-          leading: Icon(
-            earned ? Icons.military_tech : Icons.lock_outline,
-            color: earned ? scheme.primary : scheme.outline,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                earned ? Icons.military_tech : Icons.lock_outline,
+                size: 36,
+                color: earned ? scheme.primary : scheme.outline,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                badge.title,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '$_how · ${earned ? 'Earned' : 'Locked'}',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
           ),
-          title: Text(badge.title),
-          subtitle: Text(_how),
-          trailing: Text(earned ? 'Earned' : 'Locked'),
-          enabled: earned,
         ),
       ),
     );
