@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bloodlink/features/admin/domain/admin_repository.dart';
 import 'package:bloodlink/features/admin/domain/report.dart';
+import 'package:bloodlink/features/share/presentation/share_providers.dart';
 
 import 'package:bloodlink/core/network/connectivity_service.dart';
 import 'package:bloodlink/features/shake/domain/shake_service.dart';
@@ -630,4 +631,12 @@ class FakeAdminRepository implements AdminRepository {
     );
     _reportChanges.add(null);
   }
+}
+
+class FakeTextSharer implements TextSharer {
+  final shared = <String>[];
+
+  @override
+  Future<void> shareText(String text, {String? subject}) async =>
+      shared.add(text);
 }

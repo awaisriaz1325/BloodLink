@@ -12,6 +12,8 @@ import 'package:bloodlink/features/requests/domain/blood_request.dart';
 import 'package:bloodlink/features/requests/presentation/request_card.dart';
 import 'package:bloodlink/features/requests/presentation/request_providers.dart';
 import 'package:bloodlink/features/responses/presentation/donor_response_panel.dart';
+import 'package:bloodlink/features/share/domain/request_share_text.dart';
+import 'package:bloodlink/features/share/presentation/share_providers.dart';
 import 'package:bloodlink/features/responses/presentation/requester_offers_section.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -75,6 +77,17 @@ class RequestDetailScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Request'),
         actions: [
+          if (ref.watch(requestProvider(requestId)).value case final r?)
+            IconButton(
+              tooltip: 'Share this request',
+              icon: const Icon(Icons.share_outlined),
+              onPressed: () => ref
+                  .read(textSharerProvider)
+                  .shareText(
+                    requestShareText(r, now: now),
+                    subject: 'Urgent blood request',
+                  ),
+            ),
           if ((ref.watch(requestProvider(requestId)).value, myUid)
               case (final r?, final uid?) when r.requesterUid != uid)
             ReportButton(request: r, myUid: uid),

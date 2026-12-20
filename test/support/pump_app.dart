@@ -10,6 +10,7 @@ import 'package:bloodlink/features/shake/presentation/shake_providers.dart';
 import 'package:bloodlink/core/time/clock.dart';
 import 'package:bloodlink/features/auth/data/firebase_auth_repository.dart';
 import 'package:bloodlink/features/hospitals/data/asset_hospital_repository.dart';
+import 'package:bloodlink/features/share/presentation/share_providers.dart';
 import 'package:bloodlink/features/hospitals/data/hospital_providers.dart';
 import 'package:bloodlink/features/location/presentation/location_providers.dart';
 import 'package:bloodlink/features/radar/presentation/map_tiles.dart';
@@ -58,6 +59,7 @@ Future<ProviderContainer> pumpApp(
   FakeShakeService? shakes,
   FakeAdminRepository? admin,
   OverpassHospitalApi? hospitalApi,
+  FakeTextSharer? sharer,
   List<Override> overrides = const [],
 }) async {
   final requestRepo = requests ?? FakeRequestRepository();
@@ -83,6 +85,7 @@ Future<ProviderContainer> pumpApp(
           location ?? FakeLocationService(),
         ),
         testHospitalCatalogOverride,
+        textSharerProvider.overrideWithValue(sharer ?? FakeTextSharer()),
         hospitalApiProvider.overrideWithValue(
           hospitalApi ?? OverpassHospitalApi(_noHospitalsClient),
         ),
