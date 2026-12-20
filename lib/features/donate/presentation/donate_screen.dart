@@ -3,7 +3,9 @@ import 'package:bloodlink/app/session/session_status.dart';
 import 'package:bloodlink/app/shell/app_drawer.dart';
 import 'package:bloodlink/core/config/medical_config.dart';
 import 'package:bloodlink/core/format/date_format.dart';
+import 'package:bloodlink/core/time/clock.dart';
 import 'package:bloodlink/core/widgets/empty_state.dart';
+import 'package:bloodlink/features/matching/domain/eligibility.dart';
 import 'package:bloodlink/features/profile/data/firestore_profile_repository.dart';
 import 'package:bloodlink/features/profile/presentation/blood_group_chips.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +18,7 @@ class DonateScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final now = ref.watch(nowProvider);
     final profile = switch (ref.watch(sessionStatusProvider)) {
       SessionReady(:final profile) => profile,
       _ => null,
@@ -75,6 +78,26 @@ class DonateScreen extends ConsumerWidget {
                         .read(profileRepositoryProvider)
                         .setAvailability(profile.uid, available: value),
                   ),
+                ),
+                Card(
+                  child: switch (daysUntilEligible(
+                    profile.lastDonationAt,
+                    now,
+                  )) {
+                    0 => const ListTile(
+                      leading: Icon(Icons.check_circle_outline),
+                      title: Text('You can donate now'),
+                    ),
+                    final days => ListTile(
+                      leading: const Icon(Icons.hourglass_bottom),
+                      title: Text(
+                        'Eligible again in $days ${days == 1 ? 'day' : 'days'}',
+                      ),
+                      subtitle: Text(
+                        'On ${formatDate(nextEligibleDate(profile.lastDonationAt)!)}',
+                      ),
+                    ),
+                  },
                 ),
                 const SizedBox(height: 8),
                 const ListTile(

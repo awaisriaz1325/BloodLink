@@ -6,10 +6,12 @@ import 'package:bloodlink/core/time/clock.dart';
 import 'package:bloodlink/features/auth/data/firebase_auth_repository.dart';
 import 'package:bloodlink/features/hospitals/data/asset_hospital_repository.dart';
 import 'package:bloodlink/features/location/presentation/location_providers.dart';
+import 'package:bloodlink/features/radar/presentation/map_tiles.dart';
 import 'package:bloodlink/features/profile/data/firestore_profile_repository.dart';
 import 'package:bloodlink/features/requests/data/firestore_request_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'fakes.dart';
 
@@ -52,6 +54,8 @@ Future<ProviderContainer> pumpApp(
           location ?? FakeLocationService(),
         ),
         testHospitalCatalogOverride,
+        // No map tile downloads in tests.
+        mapTileLayerProvider.overrideWithValue(const SizedBox.shrink()),
       ],
       child: const BloodLinkApp(),
     ),

@@ -292,7 +292,7 @@ void main() {
     testWidgets('each tab opens', (tester) async {
       await _pumpSignedIn(tester);
       for (final (tab, text) in [
-        ('Radar', 'Live map coming soon'),
+        ('Radar', 'Set your location to see matches'),
         ('Donate', 'Available to donate'),
         ('Impact', 'Your impact will show here'),
         ('Requests', 'No open requests'),
