@@ -1,6 +1,6 @@
 # Phase 4 — Responses and arrival Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Donors offer help, requesters confirm, both see each other's
 number, the donor's trip shows as a band and ETA, arrival is detected, and
@@ -97,7 +97,7 @@ Firestore emulator.
   - `livesUpTo` = donations × 3
   - `List<ImpactBadge> earned` and `List<ImpactBadge> locked`
 
-- [ ] **Step 1: Write failing tests.**
+- [x] **Step 1: Write failing tests.**
   - `ResponseStatus.fromWire('en_route') == enRoute`, `enRoute.wire == 'en_route'`, `fromWire('x') == null`.
   - `etaMinutes`: 0 → 0; 0.1 → 1; 5 → 12; 10.1 → 25.
   - `hasArrived`: 0.149 → true; 0.150 → true; 0.151 → false.
@@ -112,10 +112,10 @@ Firestore emulator.
   - `ContactCard('Sara', '+923001234567').whatsAppDigits == '923001234567'`.
   - Profile repository: maps `donationCount` 4 and `criticalCount` 1; a
     missing field maps to 0.
-- [ ] **Step 2: Run** `flutter test test/features/responses test/features/impact test/features/profile`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run.** Expected: PASS. Then run `flutter test` (all).
-- [ ] **Step 5: Commit** `feat(responses): response model, trip math, impact badges`.
+- [x] **Step 2: Run** `flutter test test/features/responses test/features/impact test/features/profile`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run.** Expected: PASS. Then run `flutter test` (all).
+- [x] **Step 5: Commit** `feat(responses): response model, trip math, impact badges`.
 
 ### Task 2: Response repository and rules v4
 
@@ -159,7 +159,7 @@ Firestore emulator.
     - the response at that rid has `status donated`, `counted == false` before and `true` in `getAfter`
     - `lastDonationAt == request.time`
 
-- [ ] **Step 1: Write failing repository tests** (fake_cloud_firestore).
+- [x] **Step 1: Write failing repository tests** (fake_cloud_firestore).
   - `offer` writes the response fields exactly, and `contacts/{donor}` = `{name, phone}`.
   - `confirm` writes status and `contacts/{requester}`.
   - `updateProgress` writes `liveBand: 'from2to5'` and `etaMinutes: 8`.
@@ -168,8 +168,8 @@ Firestore emulator.
   - `countDonation(critical: true)` sets counted, `donationCount` 1, `criticalCount` 1 and `lastCountedRequestId`.
   - `watchResponses` maps `en_route` to `enRoute`.
   - A malformed document is skipped.
-- [ ] **Step 2: Run.** Expected: FAIL. **Step 3: Implement** the repository, fakes and `readPhone`. **Step 4: Run.** Expected: PASS.
-- [ ] **Step 5: Write failing rules tests** in `firestore/test/responses.test.js`. Seed with rules off: profiles (donor O−, available, never donated; requester), private contacts, an open request by the requester with A+.
+- [x] **Step 2: Run.** Expected: FAIL. **Step 3: Implement** the repository, fakes and `readPhone`. **Step 4: Run.** Expected: PASS.
+- [x] **Step 5: Write failing rules tests** in `firestore/test/responses.test.js`. Seed with rules off: profiles (donor O−, available, never donated; requester), private contacts, an open request by the requester with A+.
   - **Offering:**
     - the app's offer batch passes
     - refused: offering on your own request, a closed request, or a lapsed request
@@ -191,9 +191,9 @@ Firestore emulator.
     - The app's count batch passes once; a second time is refused.
     - It is refused while the response is not donated, and refused with +2.
     - A profile save that changes `donationCount` is refused (in `rules.test.js`).
-- [ ] **Step 6: Run** `npm test`. Expected: the new tests FAIL.
-- [ ] **Step 7: Write rules v4.** Run `npm test`. Expected: all PASS.
-- [ ] **Step 8: Commit** `feat(responses): response repository, self-shared contacts, rules v4`.
+- [x] **Step 6: Run** `npm test`. Expected: the new tests FAIL.
+- [x] **Step 7: Write rules v4.** Run `npm test`. Expected: all PASS.
+- [x] **Step 8: Commit** `feat(responses): response repository, self-shared contacts, rules v4`.
 
 ### Task 3: Donor flow — offer, trip, arrival, counting
 
@@ -217,7 +217,7 @@ Firestore emulator.
     - For each response that is `donated` and not `counted`, it calls `countDonation` once per id per app run (`critical` comes from the request's urgency).
 - **Consumes:** Task 1 and Task 2 interfaces; `myLocationProvider`, `findMatches` and `DistanceBand`.
 
-- [ ] **Step 1: Write failing widget tests** (`donor_flow_test.dart`). The donor is O− at the Holy Family area; there is an A+ request at PIMS by `req1`; the fake phone is `+923001234567`.
+- [x] **Step 1: Write failing widget tests** (`donor_flow_test.dart`). The donor is O− at the Holy Family area; there is an A+ request at PIMS by `req1`; the fake phone is `+923001234567`.
   - The detail shows "I can help" and the exact consent note. Tapping it means:
     - the fake repository gets an `offer` with band from5to10 and `myContact.phone` `+923001234567`
     - the panel shows "Waiting for confirmation"
@@ -229,7 +229,7 @@ Firestore emulator.
   - "I'm here" calls `setStatus(arrived)`.
   - "Cancel" with a confirm dialog calls `cancel(Side.donor)`.
   - The request is closed by its owner mid-trip: the panel shows "This request was closed", and there are no more progress writes (Review Focus 1).
-- [ ] **Step 2: Write failing `trip_host_test.dart`** (ProviderContainer, fake location and fake responses):
+- [x] **Step 2: Write failing `trip_host_test.dart`** (ProviderContainer, fake location and fake responses):
   - **Positions:**
     - A position 3 km away writes band from2to5 with eta 8.
     - The same band 10 s later writes nothing.
@@ -238,8 +238,8 @@ Firestore emulator.
   - **Counting:**
     - A response that is donated and not counted calls `countDonation` once, even after two emissions.
     - Rebuilding the host after a restart, with `counted` true, calls nothing (Review Focus 3).
-- [ ] **Step 3: Run.** Expected: FAIL. **Step 4: Implement.** **Step 5: Run** `flutter test`. Expected: all PASS.
-- [ ] **Step 6: Commit** `feat(responses): donor offer, contact, trip tracking, auto-arrive, counting`.
+- [x] **Step 3: Run.** Expected: FAIL. **Step 4: Implement.** **Step 5: Run** `flutter test`. Expected: all PASS.
+- [x] **Step 6: Commit** `feat(responses): donor offer, contact, trip tracking, auto-arrive, counting`.
 
 ### Task 4: Requester flow and radar rings
 
@@ -255,7 +255,7 @@ Firestore emulator.
   - Radar keys: `Key('trip-destination')`, `Key('ring-<donorUid>')`.
 - **Consumes:** Tasks 2 and 3 (`ContactActions`, `urlLauncherProvider`).
 
-- [ ] **Step 1: Write failing widget tests.** The requester owns an A+, 2-unit request at PIMS; the fake has an offer from `d1` (Sara, O−, from5to10).
+- [x] **Step 1: Write failing widget tests.** The requester owns an A+, 2-unit request at PIMS; the fake has an offer from `d1` (Sara, O−, from5to10).
   - The detail shows "Offers", "Sara · O− · 5–10 km", "None covered yet", **Confirm** and **Decline**.
   - Confirm calls `confirm` with `myContact` = (requester first name, fake phone). The line becomes "1 of 2 units covered", and Sara's number with **Call** appears.
   - Decline calls `decline`. Sara shows "Declined" with no buttons.
@@ -263,23 +263,23 @@ Firestore emulator.
   - Arrived shows "Arrived" and **Donation done**. Tapping it calls `setStatus(donated)`.
   - Two confirmed on a 1-unit request reads "All units covered", and Confirm is still shown for a third offer (Review Focus 5).
   - The donor's radar with an active trip shows `trip-destination` at PIMS.
-- [ ] **Step 2: Run.** Expected: FAIL. **Step 3: Implement.** **Step 4: Run** `flutter test`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(responses): requester offers, confirm, live trip status, radar rings`.
+- [x] **Step 2: Run.** Expected: FAIL. **Step 3: Implement.** **Step 4: Run** `flutter test`. Expected: PASS.
+- [x] **Step 5: Commit** `feat(responses): requester offers, confirm, live trip status, radar rings`.
 
 ### Task 5: Impact tab
 
 **Files:** Modify `lib/features/impact/presentation/impact_screen.dart`. Test: `test/app/impact_test.dart`.
 
-- [ ] **Step 1: Write failing tests.**
+- [x] **Step 1: Write failing tests.**
   - A profile with `donationCount` 3 and `criticalCount` 1 shows "3 donations", "Up to 9 lives helped", the earned badges First donation, Regular and Critical responder, and the locked badges Hero and Champion.
   - The disclaimer is shown.
   - A requester-only profile shows "Impact is for donors".
-- [ ] **Step 2: Run.** FAIL. **Step 3: Implement** the earned and locked badge cards, with semantics "Earned" or "Locked". **Step 4: Run.** PASS.
-- [ ] **Step 5: Commit** `feat(impact): donations, lives helped, badges`.
+- [x] **Step 2: Run.** FAIL. **Step 3: Implement** the earned and locked badge cards, with semantics "Earned" or "Locked". **Step 4: Run.** PASS.
+- [x] **Step 5: Commit** `feat(impact): donations, lives helped, badges`.
 
 ### Task 6: Verify, ship, report
 
-- [ ] Format, analyze and `flutter test` all clean; rules `npm test` all PASS.
-- [ ] Bump the version to `0.5.0+5`. Update the README (status table: Phase 4 Done, Phase 5 Next; rules v4 summary; the contact-sharing note). Tick this plan; set the spec status to approved.
-- [ ] Build the release arm64 APK. Verify the signer, the version 0.5.0, and that the manifest has `<queries>`. Commit, push, check CI is green, send the APK.
-- [ ] Report the rules v4 paste steps and the two-phone script. Ask before Phase 5.
+- [x] Format, analyze and `flutter test` all clean; rules `npm test` all PASS.
+- [x] Bump the version to `0.5.0+5`. Update the README (status table: Phase 4 Done, Phase 5 Next; rules v4 summary; the contact-sharing note). Tick this plan; set the spec status to approved.
+- [x] Build the release arm64 APK. Verify the signer, the version 0.5.0, and that the manifest has `<queries>`. Commit, push, check CI is green, send the APK.
+- [x] Report the rules v4 paste steps and the two-phone script. Ask before Phase 5.

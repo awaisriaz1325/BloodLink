@@ -1,6 +1,6 @@
 # Phase 4 — Responses and arrival: design
 
-Date: 2026-12-20 · Status: draft, awaiting owner approval
+Date: 2026-12-20 · Status: approved by the owner (2026-12-20), implemented
 
 ## Intent
 

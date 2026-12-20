@@ -18,8 +18,9 @@ CSC303 Mobile Application Development lab final.
 | 1 | Onboarding and auth: splash, intro, email + Google sign-in, role, profile, rules v1 | Done |
 | 2 | Requests core: tabs + Drawer, post/feed/detail with Hero, curated hospitals, rules v2 | Done |
 | 3 | Location and matching: permission flow, area fallback, For me feed, distance bands, live OSM radar, rules v3 | Done |
-| 4 | Responses and arrival | Next |
-| 5–8 | Device features, admin, launch | Planned |
+| 4 | Responses and arrival: offers, confirm/decline, self-shared contacts, live trip status, auto-arrive, donation counting, Impact badges, rules v4 | Done |
+| 5 | Device features | Next |
+| 6–8 | Hospitals API and admin, notifications, launch | Planned |
 
 ## Requirements
 
@@ -85,7 +86,7 @@ every push (`.github/workflows/ci.yml`).
 rules tests, then publish it: Firebase console → **Firestore Database →
 Rules** → paste the whole file → **Publish**.
 
-What the rules allow today (v3):
+What the rules allow today (v4):
 
 - `users/{uid}` and `users/{uid}/private/contact`: only the owner.
 - `requests/{id}`: readable by anyone who finished setup; created only by
@@ -94,6 +95,20 @@ What the rules allow today (v3):
   self-verified, no contact details or free text. Each request carries its
   hospital's public location as `geo: {geohash, geopoint}`, which can't
   change after posting.
+- `requests/{id}/responses/{donorUid}`: an offer, readable only by that
+  donor and the requester. A donor can offer only on someone else's open,
+  unexpired request, while available, outside the 84-day gap, with their
+  own compatible blood group. Each step can only be taken by the right
+  person (requester confirms, declines or marks donated; donor travels,
+  arrives or cancels). Progress is a distance band and an ETA, never a
+  position. Offers are never deleted and can't be re-made after a decline.
+- `.../responses/{donorUid}/contacts/{uid}`: each side writes its own card,
+  and the phone must equal that person's private number. Both cards are
+  readable by the two of them only while the offer is confirmed, en route,
+  arrived or donated; a cancel hides them again. Cards can't be edited.
+- `users/{uid}` donation counts: a normal profile save can't change them.
+  They go up by exactly one (critical count by one only for a critical
+  request) in the same batch that marks a donated response as counted.
 - Everything else: denied.
 
 ## Location and privacy
@@ -105,6 +120,14 @@ What the rules allow today (v3):
 - Other people see only distance bands (Under 2, 2–5, 5–10, 10–20 km).
 - Medical values live in `lib/core/config/medical_config.dart` and are
   marked TODO(verify) until checked against official guidance.
+- **Contact sharing (Phase 4):** a donor's number is saved when they offer
+  but stays unreadable until the requester confirms them; confirming saves
+  the requester's own number too. Only those two people can then read
+  both, and only until either side cancels. Call and WhatsApp open the
+  phone's own apps.
+- **On the way:** the donor's phone shares a distance band and a rough ETA
+  (distance ÷ 25 km/h), at most every 30 s, and marks "Arrived" within
+  150 m of the hospital, only while the app is open.
 - Map tiles come from OpenStreetMap (© OpenStreetMap contributors), used
   lightly under its tile usage policy.
 
