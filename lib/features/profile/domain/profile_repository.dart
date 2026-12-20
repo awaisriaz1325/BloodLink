@@ -12,6 +12,9 @@ abstract interface class ProfileRepository {
     String? email,
   });
 
+  /// The user's own private phone number, or null if none is saved.
+  Future<String?> readPhone(String uid);
+
   /// Turns the donor's "available to donate" switch on or off.
   Future<void> setAvailability(String uid, {required bool available});
 }

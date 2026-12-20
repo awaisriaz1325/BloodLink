@@ -46,4 +46,9 @@ abstract final class MedicalConfig {
   /// (pbta.punjab.gov.pk/faqs) states both 12 weeks and 56 days. The longer
   /// value is used until an official figure is confirmed.
   static const int minDaysBetweenWholeBloodDonations = 84;
+
+  /// People one whole-blood donation can help; shown as "up to".
+  ///
+  /// TODO(verify): a common public figure, not yet from an official source.
+  static const int livesPerDonation = 3;
 }

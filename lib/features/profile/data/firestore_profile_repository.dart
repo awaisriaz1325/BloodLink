@@ -29,6 +29,12 @@ class FirestoreProfileRepository implements ProfileRepository {
       bloodGroup: BloodGroup.fromLabel(data['bloodGroup'] as String?),
       available: data['available'] == true,
       lastDonationAt: (data['lastDonationAt'] as Timestamp?)?.toDate(),
+      donationCount: data['donationCount'] is int
+          ? data['donationCount'] as int
+          : 0,
+      criticalCount: data['criticalCount'] is int
+          ? data['criticalCount'] as int
+          : 0,
     );
   }
 
@@ -61,6 +67,13 @@ class FirestoreProfileRepository implements ProfileRepository {
         'email': ?email,
       });
     await batch.commit();
+  }
+
+  @override
+  Future<String?> readPhone(String uid) async {
+    final snap = await _userDoc(uid).collection('private').doc('contact').get();
+    final phone = snap.data()?['phone'];
+    return phone is String ? phone : null;
   }
 
   @override

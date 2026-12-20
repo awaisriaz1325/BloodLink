@@ -11,6 +11,8 @@ class UserProfile {
     this.bloodGroup,
     this.available = false,
     this.lastDonationAt,
+    this.donationCount = 0,
+    this.criticalCount = 0,
   });
 
   final String uid;
@@ -21,4 +23,10 @@ class UserProfile {
   final BloodGroup? bloodGroup;
   final bool available;
   final DateTime? lastDonationAt;
+
+  /// Confirmed donations through BloodLink.
+  final int donationCount;
+
+  /// Of those, donations to critical requests.
+  final int criticalCount;
 }

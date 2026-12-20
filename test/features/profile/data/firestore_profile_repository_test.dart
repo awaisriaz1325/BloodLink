@@ -100,4 +100,29 @@ void main() {
     expect(profile!.available, isFalse);
     expect(profile.bloodGroup, BloodGroup.oNegative);
   });
+
+  test('donation counts map, defaulting to 0', () async {
+    await db.doc('users/u1').set({
+      'displayName': 'Ayesha',
+      'role': 'donor',
+      'bloodGroup': 'O-',
+      'available': true,
+      'donationCount': 4,
+      'criticalCount': 1,
+    });
+    final p = (await repo.watchProfile('u1').first)!;
+    expect(p.donationCount, 4);
+    expect(p.criticalCount, 1);
+
+    await db.doc('users/u2').set({'displayName': 'Bilal', 'role': 'donor'});
+    final q = (await repo.watchProfile('u2').first)!;
+    expect(q.donationCount, 0);
+    expect(q.criticalCount, 0);
+  });
+
+  test('readPhone returns the private number', () async {
+    await repo.saveProfile(donor, phone: '+923001234567');
+    expect(await repo.readPhone('u1'), '+923001234567');
+    expect(await repo.readPhone('nobody'), isNull);
+  });
 }

@@ -146,10 +146,14 @@ class FakeAuthRepository implements AuthRepository {
 
 /// In-memory [ProfileRepository].
 class FakeProfileRepository implements ProfileRepository {
-  FakeProfileRepository([Map<String, UserProfile>? profiles])
+  FakeProfileRepository([Map<String, UserProfile>? profiles, this.phones])
     : profiles = {...?profiles};
 
   final Map<String, UserProfile> profiles;
+
+  /// Private phone numbers by uid. Null means everyone has
+  /// `+923001234567`; an empty map means nobody has one.
+  final Map<String, String>? phones;
   final saved = <({UserProfile profile, String phone, String? email})>[];
   final _changes = StreamController<String>.broadcast();
 
@@ -175,6 +179,16 @@ class FakeProfileRepository implements ProfileRepository {
   }
 
   @override
+  Future<String?> readPhone(String uid) async =>
+      phones == null ? '+923001234567' : phones![uid];
+
+  /// Replaces a stored profile and notifies watchers.
+  void put(UserProfile profile) {
+    profiles[profile.uid] = profile;
+    _changes.add(profile.uid);
+  }
+
+  @override
   Future<void> setAvailability(String uid, {required bool available}) async {
     final p = profiles[uid]!;
     profiles[uid] = UserProfile(
@@ -184,6 +198,8 @@ class FakeProfileRepository implements ProfileRepository {
       bloodGroup: p.bloodGroup,
       available: available,
       lastDonationAt: p.lastDonationAt,
+      donationCount: p.donationCount,
+      criticalCount: p.criticalCount,
     );
     _changes.add(uid);
   }
