@@ -16,9 +16,12 @@ import 'package:material_ui/material_ui.dart';
 
 /// Setup step 2: name, phone and, for donors, blood details.
 class ProfileSetupScreen extends ConsumerStatefulWidget {
-  const ProfileSetupScreen({required this.role, super.key});
+  const ProfileSetupScreen({required this.role, this.initial, super.key});
 
   final UserRole role;
+
+  /// Set when editing an existing profile instead of finishing setup.
+  final UserProfile? initial;
 
   @override
   ConsumerState<ProfileSetupScreen> createState() => _ProfileSetupScreenState();
@@ -37,7 +40,20 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   void initState() {
     super.initState();
     final user = ref.read(authStateProvider).value;
-    _name = TextEditingController(text: user?.displayName ?? '');
+    final initial = widget.initial;
+    _name = TextEditingController(
+      text: initial?.displayName ?? user?.displayName ?? '',
+    );
+    if (initial != null) {
+      _bloodGroup = initial.bloodGroup;
+      _lastDonation = initial.lastDonationAt;
+      _available = initial.available;
+      ref.read(profileRepositoryProvider).readPhone(initial.uid).then((phone) {
+        if (mounted && phone != null && _phone.text.isEmpty) {
+          _phone.text = ProfileValidators.displayPhone(phone);
+        }
+      }, onError: (Object _) {});
+    }
   }
 
   @override
@@ -78,11 +94,19 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
               bloodGroup: _bloodGroup,
               available: _available,
               lastDonationAt: _lastDonation,
+              donationCount: widget.initial?.donationCount ?? 0,
+              criticalCount: widget.initial?.criticalCount ?? 0,
+              isAdmin: widget.initial?.isAdmin ?? false,
             ),
             phone: ProfileValidators.normalisePhone(_phone.text)!,
             email: user.email,
           );
-      // The router moves to home once the saved profile streams back.
+      // In setup, the router moves to home once the profile streams back.
+      if (widget.initial != null && mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Profile saved.')));
+        if (context.canPop()) context.pop();
+      }
     } on FirebaseException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -135,10 +159,14 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     final donor = widget.role.includesDonor;
 
     return Scaffold(
-      appBar: AppBar(
-        leading: BackButton(onPressed: () => context.go(AppRoutes.setupRole)),
-        title: const Text('Step 2 of 2'),
-      ),
+      appBar: widget.initial != null
+          ? AppBar(title: const Text('Edit profile'))
+          : AppBar(
+              leading: BackButton(
+                onPressed: () => context.go(AppRoutes.setupRole),
+              ),
+              title: const Text('Step 2 of 2'),
+            ),
       body: SafeArea(
         // A Column (not a lazy ListView) so every field is built and
         // Form.validate() checks all of them, even ones scrolled off-screen.
@@ -182,6 +210,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                   const SizedBox(height: 24),
                   FormField<BloodGroup>(
                     key: _groupField,
+                    initialValue: widget.initial?.bloodGroup,
                     validator: (value) =>
                         value == null ? 'Choose your blood group' : null,
                     builder: (field) => Column(
@@ -263,7 +292,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                           dimension: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('Finish'),
+                      : Text(widget.initial != null ? 'Save' : 'Finish'),
                 ),
               ],
             ),

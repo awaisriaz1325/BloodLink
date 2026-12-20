@@ -18,7 +18,7 @@ class FirestoreRequestRepository implements RequestRepository {
       _db.collection('requestLocks').doc(uid);
 
   /// Returns null for documents that do not have the expected shape.
-  static BloodRequest? _fromDoc(String id, Map<String, dynamic>? d) {
+  static BloodRequest? fromDoc(String id, Map<String, dynamic>? d) {
     if (d == null) return null;
     final group = BloodGroup.fromLabel(d['bloodGroup'] as String?);
     final urgency = Urgency.fromName(d['urgency'] as String?);
@@ -66,12 +66,12 @@ class FirestoreRequestRepository implements RequestRepository {
       .where('status', isEqualTo: RequestStatus.open.name)
       .snapshots()
       .map(
-        (snap) => [for (final doc in snap.docs) ?_fromDoc(doc.id, doc.data())],
+        (snap) => [for (final doc in snap.docs) ?fromDoc(doc.id, doc.data())],
       );
 
   @override
   Stream<BloodRequest?> watchRequest(String id) =>
-      _requests.doc(id).snapshots().map((s) => _fromDoc(s.id, s.data()));
+      _requests.doc(id).snapshots().map((s) => fromDoc(s.id, s.data()));
 
   @override
   Stream<String?> watchMyOpenRequestId(String uid) =>
@@ -131,7 +131,7 @@ class FirestoreRequestRepository implements RequestRepository {
             strictMode: true,
           )
           .map(
-            (docs) => [for (final doc in docs) ?_fromDoc(doc.id, doc.data())],
+            (docs) => [for (final doc in docs) ?fromDoc(doc.id, doc.data())],
           );
 }
 

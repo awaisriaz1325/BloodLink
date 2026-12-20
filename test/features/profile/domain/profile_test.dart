@@ -78,4 +78,15 @@ void main() {
       );
     });
   });
+
+  test('a stored number shows in local form and normalises back', () {
+    expect(ProfileValidators.displayPhone('+923001234567'), '0300 1234567');
+    expect(
+      ProfileValidators.normalisePhone(
+        ProfileValidators.displayPhone('+923001234567'),
+      ),
+      '+923001234567',
+    );
+    expect(ProfileValidators.displayPhone('junk'), 'junk');
+  });
 }

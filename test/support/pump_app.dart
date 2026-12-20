@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:bloodlink/app/app.dart';
+import 'package:bloodlink/features/admin/data/firestore_admin_repository.dart';
 import 'package:bloodlink/core/network/connectivity_service.dart';
 import 'package:bloodlink/core/storage/local_settings.dart';
 import 'package:bloodlink/features/impact/domain/donation_log.dart';
@@ -46,8 +47,10 @@ Future<ProviderContainer> pumpApp(
   FakePendingRequestStore? pendingRequests,
   FakeDonationLogStore? donationLog,
   FakeShakeService? shakes,
+  FakeAdminRepository? admin,
   List<Override> overrides = const [],
 }) async {
+  final requestRepo = requests ?? FakeRequestRepository();
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -58,8 +61,9 @@ Future<ProviderContainer> pumpApp(
         profileRepositoryProvider.overrideWithValue(
           profiles ?? FakeProfileRepository(),
         ),
-        requestRepositoryProvider.overrideWithValue(
-          requests ?? FakeRequestRepository(),
+        requestRepositoryProvider.overrideWithValue(requestRepo),
+        adminRepositoryProvider.overrideWithValue(
+          admin ?? FakeAdminRepository(requestRepo),
         ),
         clockProvider.overrideWithValue(clock ?? () => testNow),
         responseRepositoryProvider.overrideWithValue(

@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:bloodlink/features/admin/domain/admin_repository.dart';
+import 'package:bloodlink/features/admin/domain/report.dart';
+
 import 'package:bloodlink/core/network/connectivity_service.dart';
 import 'package:bloodlink/features/shake/domain/shake_service.dart';
 import 'package:bloodlink/features/impact/domain/donation_log.dart';
@@ -560,4 +563,71 @@ class FakeShakeService implements ShakeService {
 
   @override
   Stream<void> shakes() => _controller.stream;
+}
+
+/// Shares the request map of [requests], so moderation shows up everywhere.
+class FakeAdminRepository implements AdminRepository {
+  FakeAdminRepository(
+    this.requests, [
+    Iterable<RequestReport> initial = const [],
+  ]) : reports = {for (final r in initial) r.id: r};
+
+  final FakeRequestRepository requests;
+  final Map<String, RequestReport> reports;
+  final resolved = <String>[];
+  final _reportChanges = StreamController<void>.broadcast();
+
+  /// When set, [report] throws it (e.g. already reported).
+  Object? reportError;
+
+  @override
+  Stream<List<BloodRequest>> watchRecentRequests() =>
+      requests._watch(() => requests.requests.values.toList());
+
+  @override
+  Future<void> moderate(
+    String requestId, {
+    bool? verified,
+    bool? flagged,
+    RequestStatus? status,
+  }) async {
+    final r = requests.requests[requestId]!;
+    requests.requests[requestId] = r.copyWith(
+      verified: verified,
+      flagged: flagged,
+      status: status,
+    );
+    requests._changes.add(null);
+  }
+
+  @override
+  Stream<List<RequestReport>> watchOpenReports() async* {
+    yield reports.values.toList();
+    yield* _reportChanges.stream.map((_) => reports.values.toList());
+  }
+
+  @override
+  Future<void> resolveReport(String reportId) async {
+    reports.remove(reportId);
+    resolved.add(reportId);
+    _reportChanges.add(null);
+  }
+
+  @override
+  Future<void> report({
+    required String requestId,
+    required String reporterUid,
+    required ReportReason reason,
+  }) async {
+    if (reportError case final e?) throw e;
+    final id = RequestReport.idFor(requestId, reporterUid);
+    reports[id] = RequestReport(
+      id: id,
+      requestId: requestId,
+      reporterUid: reporterUid,
+      reason: reason,
+      createdAt: DateTime(2026, 12, 20, 12),
+    );
+    _reportChanges.add(null);
+  }
 }

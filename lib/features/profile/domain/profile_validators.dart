@@ -27,6 +27,13 @@ abstract final class ProfileValidators {
     return RegExp(r'^923\d{9}$').hasMatch(digits) ? '+$digits' : null;
   }
 
+  /// `+923001234567` back to the local form `0300 1234567`.
+  static String displayPhone(String normalised) {
+    if (!RegExp(r'^\+923\d{9}$').hasMatch(normalised)) return normalised;
+    final local = '0${normalised.substring(3)}';
+    return '${local.substring(0, 4)} ${local.substring(4)}';
+  }
+
   static String? lastDonation(DateTime? value, {DateTime? now}) {
     if (value == null) return null;
     final today = now ?? DateTime.now();

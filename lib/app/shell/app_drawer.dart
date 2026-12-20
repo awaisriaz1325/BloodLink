@@ -7,8 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Side menu shared by the tab screens. Admin appears here in Phase 6,
-/// only for admins.
+/// Side menu shared by the tab screens. Admin appears only for admins.
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
 
@@ -50,6 +49,17 @@ class AppDrawer extends ConsumerWidget {
           ),
         ),
         const Divider(indent: 24, endIndent: 24),
+        ListTile(
+          leading: const Icon(Icons.edit_outlined),
+          title: const Text('Edit profile'),
+          onTap: () => open(AppRoutes.editProfile),
+        ),
+        if (profile?.isAdmin ?? false)
+          ListTile(
+            leading: const Icon(Icons.admin_panel_settings_outlined),
+            title: const Text('Admin'),
+            onTap: () => open(AppRoutes.admin),
+          ),
         ListTile(
           leading: const Icon(Icons.settings_outlined),
           title: const Text('Settings'),

@@ -140,7 +140,7 @@ void main() {
       expect(p!.isAdmin, isTrue);
 
       await repo.saveProfile(
-        UserProfile(
+        const UserProfile(
           uid: 'u9',
           displayName: 'Admin Ali',
           role: UserRole.donor,

@@ -12,6 +12,16 @@ void main() {
     UserProfile(uid: 'u1', displayName: 'Ali', role: UserRole.donor),
   );
 
+  const admin = SessionReady(
+    user,
+    UserProfile(
+      uid: 'u1',
+      displayName: 'Ali',
+      role: UserRole.donor,
+      isAdmin: true,
+    ),
+  );
+
   final cases = <(String, SessionStatus, String, String?)>[
     (
       'loading holds on splash',
@@ -89,6 +99,9 @@ void main() {
       AppRoutes.signIn,
     ),
     ('ready lets unknown paths reach not-found', ready, '/nope', null),
+    ('a non-admin cannot open admin', ready, AppRoutes.admin, AppRoutes.home),
+    ('an admin may open admin', admin, AppRoutes.admin, null),
+    ('anyone ready may edit their profile', ready, AppRoutes.editProfile, null),
   ];
 
   for (final (name, status, location, expected) in cases) {

@@ -3,6 +3,7 @@ import 'package:bloodlink/app/session/session_status.dart';
 import 'package:bloodlink/core/format/date_format.dart';
 import 'package:bloodlink/core/time/clock.dart';
 import 'package:bloodlink/core/widgets/empty_state.dart';
+import 'package:bloodlink/features/admin/presentation/report_button.dart';
 import 'package:bloodlink/features/location/presentation/location_providers.dart';
 import 'package:bloodlink/features/matching/domain/distance_band.dart';
 import 'package:bloodlink/features/profile/presentation/blood_group_chips.dart';
@@ -71,7 +72,14 @@ class RequestDetailScreen extends ConsumerWidget {
     final here = ref.watch(myLocationProvider)?.coord;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Request')),
+      appBar: AppBar(
+        title: const Text('Request'),
+        actions: [
+          if ((ref.watch(requestProvider(requestId)).value, myUid)
+              case (final r?, final uid?) when r.requesterUid != uid)
+            ReportButton(request: r, myUid: uid),
+        ],
+      ),
       body: switch (ref.watch(requestProvider(requestId))) {
         AsyncData(value: final BloodRequest r) => ListView(
           padding: const EdgeInsets.all(24),

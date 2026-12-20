@@ -1,6 +1,7 @@
 import 'package:bloodlink/app/session/session_providers.dart';
 import 'package:bloodlink/app/session/session_status.dart';
 import 'package:bloodlink/core/widgets/not_found_screen.dart';
+import 'package:bloodlink/features/admin/presentation/admin_screen.dart';
 import 'package:bloodlink/features/auth/presentation/sign_in_screen.dart';
 import 'package:bloodlink/app/shell/app_shell.dart';
 import 'package:bloodlink/features/donate/presentation/donate_screen.dart';
@@ -17,7 +18,7 @@ import 'package:bloodlink/features/onboarding/presentation/splash_screen.dart';
 import 'package:bloodlink/features/profile/domain/user_role.dart';
 import 'package:bloodlink/features/profile/presentation/profile_setup_screen.dart';
 import 'package:bloodlink/features/profile/presentation/role_screen.dart';
-import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -37,6 +38,8 @@ abstract final class AppRoutes {
   static const String settings = '/settings';
   static const String hospitals = '/hospitals';
   static const String help = '/help';
+  static const String admin = '/admin';
+  static const String editProfile = '/profile/edit';
 
   static String requestDetail(String id) => '$requests/$id';
   static const String splash = '/splash';
@@ -74,7 +77,11 @@ String? redirectFor(SessionStatus status, String location) {
       AppRoutes.setupRole,
       AppRoutes.setupProfile,
     }, AppRoutes.setupRole),
-    SessionReady() => _gatePaths.contains(location) ? AppRoutes.home : null,
+    SessionReady(:final profile) =>
+      _gatePaths.contains(location) ||
+              (location == AppRoutes.admin && !profile.isAdmin)
+          ? AppRoutes.home
+          : null,
   };
 }
 
@@ -151,6 +158,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const HelpScreen(),
       ),
       GoRoute(
+        path: AppRoutes.admin,
+        builder: (context, state) => const AdminScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.editProfile,
+        builder: (context, state) => const EditProfileRoute(),
+      ),
+      GoRoute(
         path: AppRoutes.splash,
         builder: (context, state) => const SplashScreen(),
       ),
@@ -185,3 +200,19 @@ final routerProvider = Provider<GoRouter>((ref) {
   });
   return router;
 });
+
+/// Edit profile, for anyone signed in and set up.
+class EditProfileRoute extends ConsumerWidget {
+  const EditProfileRoute({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      switch (ref.watch(sessionStatusProvider)) {
+        SessionReady(:final profile) => ProfileSetupScreen(
+          key: ValueKey('edit-${profile.uid}'),
+          role: profile.role,
+          initial: profile,
+        ),
+        _ => const SizedBox.shrink(),
+      };
+}
