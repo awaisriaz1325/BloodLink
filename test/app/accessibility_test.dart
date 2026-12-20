@@ -65,7 +65,7 @@ void main() {
     'new request': AppRoutes.newRequest,
   };
 
-  for (final mode in [ThemeMode.light, ThemeMode.dark])
+  for (final mode in [ThemeMode.light, ThemeMode.dark]) {
     for (final MapEntry(key: name, value: path) in screens.entries) {
       testWidgets('$name meets accessibility guidelines (${mode.name})', (
         tester,
@@ -94,6 +94,7 @@ void main() {
         semantics.dispose();
       });
     }
+  }
 
   testWidgets('sign-in meets accessibility guidelines', (tester) async {
     final semantics = tester.ensureSemantics();
