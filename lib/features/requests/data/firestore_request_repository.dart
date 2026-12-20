@@ -1,8 +1,10 @@
+import 'package:bloodlink/core/geo/geo_coord.dart';
 import 'package:bloodlink/features/profile/domain/blood_group.dart';
 import 'package:bloodlink/features/requests/domain/blood_request.dart';
 import 'package:bloodlink/features/requests/domain/request_repository.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geoflutterfire_plus/geoflutterfire_plus.dart';
 
 class FirestoreRequestRepository implements RequestRepository {
   FirestoreRequestRepository(this._db);
@@ -45,8 +47,18 @@ class FirestoreRequestRepository implements RequestRepository {
       // Null until the server confirms a fresh write.
       createdAt: (d['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       expiresAt: expiresAt.toDate(),
+      location: _location(d['geo']),
     );
   }
+
+  static GeoCoord? _location(Object? geo) {
+    if (geo is! Map) return null;
+    final point = geo['geopoint'];
+    return point is GeoPoint ? GeoCoord(point.latitude, point.longitude) : null;
+  }
+
+  static GeoPoint _geopointFrom(Map<String, dynamic> data) =>
+      (data['geo'] as Map)['geopoint'] as GeoPoint;
 
   @override
   Stream<List<BloodRequest>> watchOpenRequests() => _requests
@@ -78,6 +90,7 @@ class FirestoreRequestRepository implements RequestRepository {
         'status': RequestStatus.open.name,
         'verified': false,
         'expiresAt': Timestamp.fromDate(r.expiresAt),
+        'geo': GeoFirePoint(GeoPoint(r.location.lat, r.location.lng)).data,
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       })
@@ -103,6 +116,22 @@ class FirestoreRequestRepository implements RequestRepository {
 
   @override
   Future<void> clearStaleLock(String uid) => _lock(uid).delete();
+
+  @override
+  Stream<List<BloodRequest>> watchNearby(GeoCoord center, double radiusKm) =>
+      // A geohash range query only: adding `status == open` would need a
+      // composite index, so status is filtered on the phone instead.
+      GeoCollectionReference(_requests)
+          .subscribeWithin(
+            center: GeoFirePoint(GeoPoint(center.lat, center.lng)),
+            radiusInKm: radiusKm,
+            field: 'geo',
+            geopointFrom: _geopointFrom,
+            strictMode: true,
+          )
+          .map(
+            (docs) => [for (final doc in docs) ?_fromDoc(doc.id, doc.data())],
+          );
 }
 
 final requestRepositoryProvider = Provider<RequestRepository>(

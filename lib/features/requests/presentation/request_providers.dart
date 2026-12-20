@@ -1,3 +1,4 @@
+import 'package:bloodlink/core/geo/geo_coord.dart';
 import 'package:bloodlink/core/time/clock.dart';
 import 'package:bloodlink/features/requests/data/firestore_request_repository.dart';
 import 'package:bloodlink/features/requests/domain/blood_request.dart';
@@ -22,3 +23,14 @@ final requestProvider = StreamProvider.family<BloodRequest?, String>(
 final myOpenRequestIdProvider = StreamProvider.family<String?, String>(
   (ref, uid) => ref.watch(requestRepositoryProvider).watchMyOpenRequestId(uid),
 );
+
+/// Requests whose hospital is within a radius of a point (any status).
+final nearbyRequestsProvider =
+    StreamProvider.family<
+      List<BloodRequest>,
+      ({GeoCoord center, double radiusKm})
+    >(
+      (ref, q) => ref
+          .watch(requestRepositoryProvider)
+          .watchNearby(q.center, q.radiusKm),
+    );

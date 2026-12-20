@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// BloodLink Firestore security rules, v2 (Phase 2: requests).
+// BloodLink Firestore security rules, v3 (Phase 3: request locations).
 // Deny by default: anything not matched below is refused.
 // Source of truth is this file; tests live in firestore/test/.
 service cloud.firestore {
@@ -67,17 +67,30 @@ service cloud.firestore {
       return /databases/$(database)/documents/requests/$(id);
     }
 
+    // The hospital's public location, in the shape geoflutterfire_plus
+    // reads. Rules can't check that the hash matches the point; a mismatch
+    // only hides the request from radius results.
+    function validGeo(geo) {
+      return geo is map
+        && geo.keys().hasOnly(['geohash', 'geopoint'])
+        && geo.keys().hasAll(['geohash', 'geopoint'])
+        && geo.geohash is string
+        && geo.geohash.size() >= 1
+        && geo.geohash.size() <= 12
+        && geo.geopoint is latlng;
+    }
+
     // A new request as the app writes it: no contact details, no free text,
-    // never pre-verified. The deadline may be up to 7 days away (plus an
+    // never pre-verified, located at its hospital. The deadline may be up to 7 days away (plus an
     // hour of slack for a phone clock that runs behind).
     function validNewRequest(data) {
       return data.keys().hasOnly([
           'requesterUid', 'bloodGroup', 'units', 'hospitalId', 'hospitalName',
-          'urgency', 'status', 'verified', 'expiresAt', 'createdAt',
+          'urgency', 'status', 'verified', 'expiresAt', 'geo', 'createdAt',
           'updatedAt'])
         && data.keys().hasAll([
           'requesterUid', 'bloodGroup', 'units', 'hospitalId', 'hospitalName',
-          'urgency', 'status', 'verified', 'expiresAt', 'createdAt',
+          'urgency', 'status', 'verified', 'expiresAt', 'geo', 'createdAt',
           'updatedAt'])
         && validBloodGroup(data.bloodGroup)
         && data.units is int
@@ -95,6 +108,7 @@ service cloud.firestore {
         && data.expiresAt is timestamp
         && data.expiresAt > request.time
         && data.expiresAt <= request.time + duration.value(169, 'h')
+        && validGeo(data.geo)
         && data.createdAt == request.time
         && data.updatedAt == request.time;
     }

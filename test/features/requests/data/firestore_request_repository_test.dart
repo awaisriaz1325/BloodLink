@@ -1,24 +1,32 @@
+import 'package:bloodlink/core/geo/geo_coord.dart';
 import 'package:bloodlink/features/profile/domain/blood_group.dart';
 import 'package:bloodlink/features/requests/data/firestore_request_repository.dart';
 import 'package:bloodlink/features/requests/domain/blood_request.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geoflutterfire_plus/geoflutterfire_plus.dart';
 
 void main() {
   late FakeFirebaseFirestore db;
   late FirestoreRequestRepository repo;
   final deadline = DateTime(2030, 1, 1, 12);
 
-  NewRequest newRequest([String uid = 'u1']) => NewRequest(
-    requesterUid: uid,
-    bloodGroup: BloodGroup.aPositive,
-    units: 2,
-    hospitalId: 'rawalpindi-holy-family-hospital',
-    hospitalName: 'Holy Family Hospital',
-    urgency: Urgency.critical,
-    expiresAt: deadline,
-  );
+  const holyFamily = GeoCoord(33.64072, 73.05698);
+  const pims = GeoCoord(33.70227, 73.05253);
+  const farNorth = GeoCoord(33.9105, 73.05698);
+
+  NewRequest newRequest([String uid = 'u1', GeoCoord at = holyFamily]) =>
+      NewRequest(
+        requesterUid: uid,
+        location: at,
+        bloodGroup: BloodGroup.aPositive,
+        units: 2,
+        hospitalId: 'rawalpindi-holy-family-hospital',
+        hospitalName: 'Holy Family Hospital',
+        urgency: Urgency.critical,
+        expiresAt: deadline,
+      );
 
   setUp(() {
     db = FakeFirebaseFirestore();
@@ -70,5 +78,45 @@ void main() {
     await repo.create(newRequest());
     expect(await repo.watchOpenRequests().first, hasLength(1));
     expect(await repo.watchRequest('bad').first, isNull);
+  });
+
+  group('location', () {
+    test('create stores the hospital as geo {geohash, geopoint}', () async {
+      final id = await repo.create(newRequest());
+      final geo = (await db.doc('requests/$id').get()).data()!['geo'] as Map;
+      const point = GeoPoint(33.64072, 73.05698);
+      expect(geo['geopoint'], point);
+      expect(geo['geohash'], const GeoFirePoint(point).geohash);
+      expect(geo.keys, unorderedEquals(['geohash', 'geopoint']));
+      expect((await repo.watchRequest(id).first)!.location, holyFamily);
+    });
+
+    test(
+      'a request from before Phase 3 has no location but still loads',
+      () async {
+        await db.doc('requests/old').set({
+          'requesterUid': 'u9',
+          'bloodGroup': 'B+',
+          'units': 1,
+          'hospitalId': 'x',
+          'hospitalName': 'Old',
+          'urgency': 'high',
+          'status': 'open',
+          'verified': false,
+          'expiresAt': Timestamp.fromDate(deadline),
+          'createdAt': Timestamp.fromDate(DateTime(2026, 12, 20)),
+        });
+        final old = (await repo.watchOpenRequests().first).single;
+        expect(old.id, 'old');
+        expect(old.location, isNull);
+      },
+    );
+
+    test('watchNearby returns requests inside the radius only', () async {
+      final near = await repo.create(newRequest('u1', holyFamily));
+      await repo.create(newRequest('u2', farNorth));
+      final found = await repo.watchNearby(pims, 10).first;
+      expect([for (final r in found) r.id], [near]);
+    });
   });
 }

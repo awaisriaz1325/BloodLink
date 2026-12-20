@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bloodlink/core/geo/geo_coord.dart';
 import 'package:bloodlink/core/storage/local_settings.dart';
 import 'package:bloodlink/features/auth/domain/app_user.dart';
 import 'package:bloodlink/features/auth/domain/auth_failure.dart';
@@ -171,6 +172,17 @@ class FakeRequestRepository implements RequestRepository {
   Stream<BloodRequest?> watchRequest(String id) => _watch(() => requests[id]);
 
   @override
+  Stream<List<BloodRequest>> watchNearby(GeoCoord center, double radiusKm) =>
+      _watch(
+        () => [
+          for (final r in requests.values)
+            if (r.location case final at?
+                when center.distanceKmTo(at) <= radiusKm)
+              r,
+        ],
+      );
+
+  @override
   Stream<String?> watchMyOpenRequestId(String uid) => _watch(() => locks[uid]);
 
   @override
@@ -191,6 +203,7 @@ class FakeRequestRepository implements RequestRepository {
       verified: false,
       createdAt: DateTime(2026, 12, 20, 12),
       expiresAt: r.expiresAt,
+      location: r.location,
     );
     locks[r.requesterUid] = id;
     _changes.add(null);
@@ -212,6 +225,7 @@ class FakeRequestRepository implements RequestRepository {
       verified: r.verified,
       createdAt: r.createdAt,
       expiresAt: r.expiresAt,
+      location: r.location,
     );
     locks.remove(r.requesterUid);
     _changes.add(null);

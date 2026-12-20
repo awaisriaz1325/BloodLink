@@ -125,6 +125,7 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> {
           units: _units,
           hospitalId: _hospital!.id,
           hospitalName: _hospital!.name,
+          location: _hospital!.coord,
           urgency: _urgency,
           expiresAt: _deadline(now),
         ),

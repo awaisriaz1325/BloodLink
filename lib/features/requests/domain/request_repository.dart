@@ -1,3 +1,4 @@
+import 'package:bloodlink/core/geo/geo_coord.dart';
 import 'package:bloodlink/features/requests/domain/blood_request.dart';
 
 abstract interface class RequestRepository {
@@ -19,4 +20,8 @@ abstract interface class RequestRepository {
 
   /// Removes [uid]'s lock when the request it points to no longer exists.
   Future<void> clearStaleLock(String uid);
+
+  /// Requests whose hospital lies within [radiusKm] of [center], in any
+  /// status. Callers filter by status and deadline.
+  Stream<List<BloodRequest>> watchNearby(GeoCoord center, double radiusKm);
 }

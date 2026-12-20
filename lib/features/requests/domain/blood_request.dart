@@ -111,6 +111,7 @@ class NewRequest {
     required this.hospitalName,
     required this.urgency,
     required this.expiresAt,
+    required this.location,
   });
 
   static const int minUnits = 1;
@@ -125,4 +126,7 @@ class NewRequest {
   final String hospitalName;
   final Urgency urgency;
   final DateTime expiresAt;
+
+  /// The hospital's location, from the curated catalog.
+  final GeoCoord location;
 }

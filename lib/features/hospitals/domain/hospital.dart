@@ -1,3 +1,5 @@
+import 'package:bloodlink/core/geo/geo_coord.dart';
+
 /// A hospital or blood bank a request can be tied to. Public places, so
 /// exact coordinates are fine here (unlike people's locations).
 class Hospital {
@@ -22,6 +24,8 @@ class Hospital {
   final String city;
   final double lat;
   final double lng;
+
+  GeoCoord get coord => GeoCoord(lat, lng);
 }
 
 /// The hospital list plus the credit its data source requires.

@@ -8,6 +8,7 @@ import {
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
+  GeoPoint,
   Timestamp,
   collection,
   deleteDoc,
@@ -45,10 +46,15 @@ const newRequest = (uid, overrides = {}) => ({
   status: 'open',
   verified: false,
   expiresAt: hoursFromNow(6),
+  geo: { geohash: 'tmzu3b2x5', geopoint: new GeoPoint(33.64072, 73.05698) },
   createdAt: serverTimestamp(),
   updatedAt: serverTimestamp(),
   ...overrides,
 });
+
+// An override of `undefined` removes the field.
+const withoutUndefined = (data) =>
+  Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined));
 
 // Seeds a profile so `uid` counts as having finished setup.
 const seedProfile = (uid) =>
@@ -65,7 +71,7 @@ const seedProfile = (uid) =>
 const postRequest = (uid, id = 'r1', overrides = {}) => {
   const firestore = db(uid);
   return writeBatch(firestore)
-    .set(doc(firestore, `requests/${id}`), newRequest(uid, overrides))
+    .set(doc(firestore, `requests/${id}`), withoutUndefined(newRequest(uid, overrides)))
     .set(doc(firestore, `requestLocks/${uid}`), {
       requestId: id,
       createdAt: serverTimestamp(),
@@ -177,6 +183,15 @@ describe('requests: posting', () => {
     ['a phone number field', { phone: '+923001234567' }],
     ['free-text notes', { notes: 'call me' }],
     ['client-chosen createdAt', { createdAt: hoursFromNow(-1) }],
+    ['no hospital location', { geo: undefined }],
+    ['location with an extra key', {
+      geo: { geohash: 'tmzu3b2x5', geopoint: new GeoPoint(33.6, 73.0), who: 'me' },
+    }],
+    ['a numeric geohash', { geo: { geohash: 5, geopoint: new GeoPoint(33.6, 73.0) } }],
+    ['a 13-character geohash', {
+      geo: { geohash: 'tmzu3b2x5abcd', geopoint: new GeoPoint(33.6, 73.0) },
+    }],
+    ['a text geopoint', { geo: { geohash: 'tmzu3b2x5', geopoint: 'here' } }],
   ]) {
     test(`refuses a request with ${name}`, async () => {
       await assertFails(postRequest('alice', 'r1', overrides));
@@ -248,6 +263,21 @@ describe('requests: closing', () => {
         .update(doc(firestore, 'requests/r1'), {
           status: 'cancelled',
           verified: true,
+          updatedAt: serverTimestamp(),
+        })
+        .delete(doc(firestore, 'requestLocks/alice'))
+        .commit(),
+    );
+  });
+
+  test('the location cannot change when closing', async () => {
+    await postRequest('alice', 'r1');
+    const firestore = db('alice');
+    await assertFails(
+      writeBatch(firestore)
+        .update(doc(firestore, 'requests/r1'), {
+          status: 'cancelled',
+          geo: { geohash: 'ttnfv2u', geopoint: new GeoPoint(24.86, 67.0) },
           updatedAt: serverTimestamp(),
         })
         .delete(doc(firestore, 'requestLocks/alice'))
