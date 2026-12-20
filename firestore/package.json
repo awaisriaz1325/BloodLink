@@ -1,0 +1,17 @@
+{
+  "name": "bloodlink-firestore-rules",
+  "private": true,
+  "description": "Firestore security rules for BloodLink and their emulator tests.",
+  "type": "module",
+  "engines": {
+    "node": ">=24.12.0"
+  },
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-bloodlink \"node --test test/*.test.js\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase": "13.5.1",
+    "firebase-tools": "16.0.1"
+  }
+}

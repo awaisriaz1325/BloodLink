@@ -15,13 +15,18 @@ CSC303 Mobile Application Development lab final.
 | Phase | Scope | State |
 |---|---|---|
 | 0 | Foundations: project, Riverpod, go_router, Material 3 theme, font, lints, CI | Done |
-| 1 | Onboarding and auth | Next |
-| 2–8 | Requests, matching, responses, device features, admin, launch | Planned |
+| 1 | Onboarding and auth: splash, intro, email + Google sign-in, role, profile, rules v1 | Done |
+| 2 | Requests core | Next |
+| 3–8 | Matching, responses, device features, admin, launch | Planned |
 
 ## Requirements
 
 - Flutter **3.50.3** stable (Dart 3.14.3)
 - Android phone or emulator running **Android 7.0 (API 24) or newer**
+- `android/app/google-services.json` from the Firebase console (project
+  `bloodlink-8631f`). It is gitignored: download it from
+  **Project settings → Your apps → Android** after cloning.
+- For the security-rules tests only: Node 24.12+ and Java 25+.
 
 ## Run on your Android phone
 
@@ -59,8 +64,24 @@ flutter analyze
 flutter test
 ```
 
-GitHub Actions runs format, analyze and test on every push
-(`.github/workflows/ci.yml`).
+Security rules, on the Firestore emulator (from `firestore/`):
+
+```bash
+npm ci
+```
+
+```bash
+npm test
+```
+
+GitHub Actions runs format, analyze, Flutter tests and the rules tests on
+every push (`.github/workflows/ci.yml`).
+
+## Firestore security rules
+
+`firestore/firestore.rules` is the master copy. Change it there, run the
+rules tests, then publish it: Firebase console → **Firestore Database →
+Rules** → paste the whole file → **Publish**.
 
 ## Project layout
 
@@ -77,6 +98,7 @@ lib/
     domain/                 Models and business rules (added as needed)
     data/                   Repositories and data sources (added as needed)
 assets/fonts/               Inter font (SIL Open Font License)
+firestore/                  Security rules and their emulator tests
 docs/superpowers/           Stack decisions and phase plans
 ```
 

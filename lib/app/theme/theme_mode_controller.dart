@@ -1,14 +1,16 @@
+import 'package:bloodlink/core/storage/local_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Holds the user's light/dark/system choice.
-///
-/// Kept in memory for Phase 0. Phase 1 persists it with SharedPreferences.
+/// Holds the user's light/dark/system choice and saves it on the device.
 class ThemeModeController extends Notifier<ThemeMode> {
   @override
-  ThemeMode build() => ThemeMode.system;
+  ThemeMode build() => ref.read(localSettingsProvider).themeMode;
 
-  void setMode(ThemeMode mode) => state = mode;
+  Future<void> setMode(ThemeMode mode) async {
+    state = mode;
+    await ref.read(localSettingsProvider).setThemeMode(mode);
+  }
 }
 
 final themeModeProvider = NotifierProvider<ThemeModeController, ThemeMode>(

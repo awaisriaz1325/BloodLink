@@ -1,22 +1,32 @@
 name: bloodlink
 description: "BloodLink: a real-time blood request network connecting patients, verified donors and hospitals."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.14.3
 
 dependencies:
+  cloud_firestore: ^7.3.0
+  firebase_auth: ^7.2.0
+  firebase_core: ^5.3.0
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.5.0
   go_router: ^18.2.1
+  google_sign_in: ^7.2.0
   material_ui: ^1.14.0
+  shared_preferences: ^2.5.6
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  fake_cloud_firestore: ^4.5.0
+  firebase_auth_mocks: ^0.16.0
+  mocktail: ^1.0.5
+  shared_preferences_platform_interface: ^2.4.2
+  mock_exceptions: ^0.8.2
 
 flutter:
   uses-material-design: true
