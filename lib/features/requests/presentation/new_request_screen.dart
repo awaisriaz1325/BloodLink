@@ -2,8 +2,8 @@ import 'package:bloodlink/app/router.dart';
 import 'package:bloodlink/app/session/session_providers.dart';
 import 'package:bloodlink/core/format/date_format.dart';
 import 'package:bloodlink/core/time/clock.dart';
-import 'package:bloodlink/features/hospitals/data/asset_hospital_repository.dart';
 import 'package:bloodlink/features/hospitals/domain/hospital.dart';
+import 'package:bloodlink/features/hospitals/presentation/hospital_picker.dart';
 import 'package:bloodlink/features/profile/domain/blood_group.dart';
 import 'package:bloodlink/features/profile/presentation/blood_group_chips.dart';
 import 'package:bloodlink/features/requests/data/firestore_request_repository.dart';
@@ -47,15 +47,8 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> {
   }
 
   Future<void> _pickHospital() async {
-    final catalog = await ref.read(hospitalCatalogProvider.future);
-    if (!mounted) return;
-    final picked = await showModalBottomSheet<Hospital>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) => _HospitalPicker(catalog: catalog),
-    );
-    if (picked != null) setState(() => _hospital = picked);
+    final picked = await showHospitalPicker(context, ref);
+    if (picked != null && mounted) setState(() => _hospital = picked);
   }
 
   Future<void> _pickDeadline() async {
@@ -323,65 +316,4 @@ class _ErrorText extends StatelessWidget {
       style: TextStyle(color: Theme.of(context).colorScheme.error),
     ),
   );
-}
-
-class _HospitalPicker extends StatefulWidget {
-  const _HospitalPicker({required this.catalog});
-  final HospitalCatalog catalog;
-
-  @override
-  State<_HospitalPicker> createState() => _HospitalPickerState();
-}
-
-class _HospitalPickerState extends State<_HospitalPicker> {
-  String _query = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final q = _query.toLowerCase();
-    final matches = widget.catalog.hospitals
-        .where(
-          (h) =>
-              h.name.toLowerCase().contains(q) ||
-              h.city.toLowerCase().contains(q),
-        )
-        .toList();
-    return SizedBox(
-      height: MediaQuery.sizeOf(context).height * 0.75,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: TextField(
-              autofocus: true,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Search hospitals',
-                border: OutlineInputBorder(),
-              ),
-              onChanged: (v) => setState(() => _query = v),
-            ),
-          ),
-          Expanded(
-            child: ListView.builder(
-              itemCount: matches.length,
-              itemBuilder: (context, i) => ListTile(
-                leading: const Icon(Icons.local_hospital_outlined),
-                title: Text(matches[i].name),
-                subtitle: Text(matches[i].city),
-                onTap: () => Navigator.of(context).pop(matches[i]),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Text(
-              'Hospital locations ${widget.catalog.attribution}',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bloodlink/features/location/domain/location_service.dart';
 import 'package:bloodlink/core/geo/geo_coord.dart';
 import 'package:bloodlink/core/storage/local_settings.dart';
 import 'package:bloodlink/features/auth/domain/app_user.dart';
@@ -16,7 +17,21 @@ class FakeLocalSettings implements LocalSettings {
   FakeLocalSettings({
     this.onboardingSeen = false,
     this.themeMode = ThemeMode.system,
+    this.areaHospitalId,
+    this.matchRadiusKm = 10,
   });
+
+  @override
+  String? areaHospitalId;
+
+  @override
+  int matchRadiusKm;
+
+  @override
+  Future<void> setAreaHospitalId(String? id) async => areaHospitalId = id;
+
+  @override
+  Future<void> setMatchRadiusKm(int km) async => matchRadiusKm = km;
 
   @override
   bool onboardingSeen;
@@ -29,6 +44,43 @@ class FakeLocalSettings implements LocalSettings {
 
   @override
   Future<void> setThemeMode(ThemeMode mode) async => themeMode = mode;
+}
+
+/// Scriptable [LocationService]: set [access], push positions through
+/// [positionsController], and read the call counters.
+class FakeLocationService implements LocationService {
+  FakeLocationService({
+    this.access = LocationAccess.denied,
+    this.grantOnRequest,
+  });
+
+  LocationAccess access;
+
+  /// What [request] changes [access] to; null leaves it as it is.
+  LocationAccess? grantOnRequest;
+  final positionsController = StreamController<GeoCoord>.broadcast();
+  int requests = 0;
+  int appSettingsOpened = 0;
+  int locationSettingsOpened = 0;
+
+  @override
+  Future<LocationAccess> check() async => access;
+
+  @override
+  Future<LocationAccess> request() async {
+    requests++;
+    if (grantOnRequest case final next?) access = next;
+    return access;
+  }
+
+  @override
+  Stream<GeoCoord> positions() => positionsController.stream;
+
+  @override
+  Future<void> openAppSettings() async => appSettingsOpened++;
+
+  @override
+  Future<void> openLocationSettings() async => locationSettingsOpened++;
 }
 
 /// In-memory [AuthRepository]. Set [googleResult] or [failure] to steer it.

@@ -5,6 +5,7 @@ import 'package:bloodlink/core/storage/local_settings.dart';
 import 'package:bloodlink/core/time/clock.dart';
 import 'package:bloodlink/features/auth/data/firebase_auth_repository.dart';
 import 'package:bloodlink/features/hospitals/data/asset_hospital_repository.dart';
+import 'package:bloodlink/features/location/presentation/location_providers.dart';
 import 'package:bloodlink/features/profile/data/firestore_profile_repository.dart';
 import 'package:bloodlink/features/requests/data/firestore_request_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +16,14 @@ import 'fakes.dart';
 /// The fixed "now" used by app tests unless a test passes its own clock.
 final testNow = DateTime(2026, 12, 20, 12);
 
+/// Asset loading is real IO, which widget tests' fake clock never waits
+/// for, so tests read the same bundled file directly.
+final testHospitalCatalogOverride = hospitalCatalogProvider.overrideWith(
+  (ref) async => AssetHospitalRepository.parse(
+    File(AssetHospitalRepository.assetPath).readAsStringSync(),
+  ),
+);
+
 /// Pumps the whole app with in-memory fakes in place of Firebase.
 Future<ProviderContainer> pumpApp(
   WidgetTester tester, {
@@ -22,6 +31,7 @@ Future<ProviderContainer> pumpApp(
   FakeAuthRepository? auth,
   FakeProfileRepository? profiles,
   FakeRequestRepository? requests,
+  FakeLocationService? location,
   DateTime Function()? clock,
 }) async {
   await tester.pumpWidget(
@@ -38,13 +48,10 @@ Future<ProviderContainer> pumpApp(
           requests ?? FakeRequestRepository(),
         ),
         clockProvider.overrideWithValue(clock ?? () => testNow),
-        // Asset loading is real IO, which widget tests' fake clock never
-        // waits for, so read the same bundled file directly.
-        hospitalCatalogProvider.overrideWith(
-          (ref) async => AssetHospitalRepository.parse(
-            File(AssetHospitalRepository.assetPath).readAsStringSync(),
-          ),
+        locationServiceProvider.overrideWithValue(
+          location ?? FakeLocationService(),
         ),
+        testHospitalCatalogOverride,
       ],
       child: const BloodLinkApp(),
     ),
