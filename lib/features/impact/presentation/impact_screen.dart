@@ -85,7 +85,7 @@ class _ImpactBody extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 8,
           crossAxisSpacing: 8,
-          childAspectRatio: 1.1,
+          childAspectRatio: 0.75,
           children: [
             for (final b in impact.earned) _BadgeCard(badge: b, earned: true),
             for (final b in impact.locked) _BadgeCard(badge: b, earned: false),
