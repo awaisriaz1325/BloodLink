@@ -20,9 +20,14 @@ Saved after Phase 6 (version 0.7.0+7). Resume here.
   - Lab 15: final exam (no build)
 - Also in the manual: SQLite, dialogs and alerts, WebView, drawer, custom fonts, hot reload notes.
 
+## Decisions (owner)
+- No paid plan (Spark only). No Cloud Functions, so no Blaze work.
+- Maps: keep OpenStreetMap (flutter_map). No Google Maps.
+- No Realtime Database. Firestore only.
+
 ## Open items for production grade (later)
-- Phase 7 (Blaze: background alerts, account deletion) is still pending and needs cost approval.
-- Phase 8 (release signing key, launch) is still pending.
+- Phase 7 without Blaze: background alerts are not possible (they need server-side sends). Account deletion would need a client-side flow and a rules change (Medium risk); not started.
+- Phase 8 (release signing key, launch) is still pending; High risk, needs approval.
 - Live Overpass hospital fetch is not yet verified from a phone.
 - Medical values marked TODO(verify) still need official sources.
 - The `docs/` plans are the reference for each feature.
