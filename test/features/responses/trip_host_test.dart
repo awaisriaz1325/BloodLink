@@ -5,6 +5,7 @@ import 'package:bloodlink/core/time/clock.dart';
 import 'package:bloodlink/core/storage/local_settings.dart';
 import 'package:bloodlink/features/auth/data/firebase_auth_repository.dart';
 import 'package:bloodlink/features/auth/domain/app_user.dart';
+import 'package:bloodlink/features/impact/domain/donation_log.dart';
 import 'package:bloodlink/features/location/domain/location_service.dart';
 import 'package:bloodlink/features/location/presentation/location_providers.dart';
 import 'package:bloodlink/features/matching/domain/distance_band.dart';
@@ -60,6 +61,7 @@ class _Rig {
   final responses = FakeResponseRepository();
   final requests = FakeRequestRepository([_request()]);
   final location = FakeLocationService(access: LocationAccess.granted);
+  final log = FakeDonationLogStore();
   final settings = FakeLocalSettings(onboardingSeen: true)
     ..offeredRequestIds.add('pims');
   DateTime now = DateTime(2026, 12, 20, 12);
@@ -77,6 +79,7 @@ class _Rig {
         locationServiceProvider.overrideWithValue(location),
         localSettingsProvider.overrideWithValue(settings),
         clockProvider.overrideWithValue(() => now),
+        donationLogStoreProvider.overrideWithValue(log),
       ],
     );
     c.listen(tripHostProvider, (_, _) {});
@@ -148,6 +151,11 @@ void main() {
     slowWrite.complete();
     await _settleMany();
     expect(rig.writes, ['count me pims critical=true']);
+    final entry = (await rig.log.all()).single;
+    expect(entry.requestId, 'pims');
+    expect(entry.hospital, 'PIMS');
+    expect(entry.critical, isTrue);
+    expect(entry.donatedAt, rig.now);
   });
 
   test('after a restart a counted donation is left alone', () async {

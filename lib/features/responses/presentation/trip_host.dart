@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bloodlink/core/geo/geo_coord.dart';
 import 'package:bloodlink/core/time/clock.dart';
+import 'package:bloodlink/features/impact/domain/donation_log.dart';
 import 'package:bloodlink/features/location/domain/location_service.dart';
 import 'package:bloodlink/features/location/presentation/location_providers.dart';
 import 'package:bloodlink/features/matching/domain/distance_band.dart';
@@ -39,11 +40,27 @@ final _donationCounterProvider = Provider<void>((ref) {
     if (r.status != ResponseStatus.donated || r.counted) continue;
     final request = ref.watch(requestProvider(r.requestId)).value;
     if (request == null || !sent.add(r.requestId)) continue;
+    final critical = request.urgency == Urgency.critical;
+    final log = ref.read(donationLogStoreProvider);
+    final now = ref.read(clockProvider);
     unawaited(
       repo
-          .countDonation(r, critical: request.urgency == Urgency.critical)
+          .countDonation(r, critical: critical)
+          .then((_) async {
+            await log.record(
+              DonationEntry(
+                requestId: r.requestId,
+                hospital: request.hospitalName,
+                donatedAt: now(),
+                critical: critical,
+              ),
+            );
+            ref.invalidate(donationHistoryProvider);
+          })
           // Let a later rebuild try again, e.g. after going offline.
-          .catchError((Object _) => sent.remove(r.requestId)),
+          .catchError((Object _) {
+            sent.remove(r.requestId);
+          }),
     );
   }
 });

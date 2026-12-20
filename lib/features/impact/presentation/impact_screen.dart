@@ -1,7 +1,9 @@
 import 'package:bloodlink/app/session/session_providers.dart';
 import 'package:bloodlink/app/session/session_status.dart';
 import 'package:bloodlink/app/shell/app_drawer.dart';
+import 'package:bloodlink/core/format/date_format.dart';
 import 'package:bloodlink/core/widgets/empty_state.dart';
+import 'package:bloodlink/features/impact/domain/donation_log.dart';
 import 'package:bloodlink/features/impact/domain/impact.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -79,6 +81,10 @@ class _ImpactBody extends StatelessWidget {
         const SizedBox(height: 8),
         for (final b in impact.earned) _BadgeCard(badge: b, earned: true),
         for (final b in impact.locked) _BadgeCard(badge: b, earned: false),
+        const SizedBox(height: 24),
+        Text('Donation history', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        const _History(),
         const SizedBox(height: 16),
         Text(
           ImpactScreen.disclaimer,
@@ -119,6 +125,53 @@ class _BadgeCard extends StatelessWidget {
           trailing: Text(earned ? 'Earned' : 'Locked'),
           enabled: earned,
         ),
+      ),
+    );
+  }
+}
+
+/// Donations counted on this phone, from SQLite.
+class _History extends ConsumerWidget {
+  const _History();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final entries = ref.watch(donationHistoryProvider).value ?? const [];
+    if (entries.isEmpty) {
+      return const Text('No donations recorded on this phone yet.');
+    }
+    return Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: DataTable(
+              columns: const [
+                DataColumn(label: Text('Date')),
+                DataColumn(label: Text('Hospital')),
+                DataColumn(label: Text('Critical')),
+              ],
+              rows: [
+                for (final e in entries)
+                  DataRow(
+                    cells: [
+                      DataCell(Text(formatDate(e.donatedAt))),
+                      DataCell(Text(e.hospital)),
+                      DataCell(Text(e.critical ? 'Yes' : '')),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text(
+              'Recorded on this phone',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ],
       ),
     );
   }

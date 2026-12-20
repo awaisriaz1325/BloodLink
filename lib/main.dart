@@ -1,6 +1,8 @@
 import 'package:bloodlink/app/app.dart';
 import 'package:bloodlink/core/storage/app_database.dart';
 import 'package:bloodlink/core/storage/local_settings.dart';
+import 'package:bloodlink/features/impact/data/sqlite_donation_log_store.dart';
+import 'package:bloodlink/features/impact/domain/donation_log.dart';
 import 'package:bloodlink/features/requests/data/sqlite_pending_request_store.dart';
 import 'package:bloodlink/features/requests/domain/pending_request_store.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -20,6 +22,7 @@ Future<void> main() async {
     ProviderScope(
       overrides: [
         localSettingsProvider.overrideWithValue(settings),
+        donationLogStoreProvider.overrideWithValue(SqliteDonationLogStore(db)),
         pendingRequestStoreProvider.overrideWithValue(
           SqlitePendingRequestStore(db),
         ),

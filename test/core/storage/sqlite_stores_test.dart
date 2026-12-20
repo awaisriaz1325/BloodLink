@@ -1,6 +1,8 @@
 import 'package:bloodlink/core/geo/geo_coord.dart';
 import 'package:bloodlink/core/storage/app_database.dart';
 import 'package:bloodlink/features/profile/domain/blood_group.dart';
+import 'package:bloodlink/features/impact/data/sqlite_donation_log_store.dart';
+import 'package:bloodlink/features/impact/domain/donation_log.dart';
 import 'package:bloodlink/features/requests/data/sqlite_pending_request_store.dart';
 import 'package:bloodlink/features/requests/domain/blood_request.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -61,5 +63,38 @@ void main() {
 
     await store.remove(first);
     expect((await store.all()).map((p) => p.id), [second]);
+  });
+
+  test('donation log: newest first, one row per request', () async {
+    final log = SqliteDonationLogStore(db);
+    await log.record(
+      DonationEntry(
+        requestId: 'r1',
+        hospital: 'PIMS',
+        donatedAt: DateTime(2026, 6, 1),
+        critical: true,
+      ),
+    );
+    await log.record(
+      DonationEntry(
+        requestId: 'r2',
+        hospital: 'CDA Hospital',
+        donatedAt: DateTime(2026, 12, 1),
+        critical: false,
+      ),
+    );
+    await log.record(
+      DonationEntry(
+        requestId: 'r1',
+        hospital: 'PIMS',
+        donatedAt: DateTime(2026, 6, 2),
+        critical: true,
+      ),
+    );
+
+    final all = await log.all();
+    expect(all.map((e) => e.requestId), ['r2', 'r1']);
+    expect(all.last.donatedAt, DateTime(2026, 6, 1));
+    expect(all.last.critical, isTrue);
   });
 }

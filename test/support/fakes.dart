@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bloodlink/core/network/connectivity_service.dart';
+import 'package:bloodlink/features/impact/domain/donation_log.dart';
 import 'package:bloodlink/features/requests/domain/pending_request_store.dart';
 
 import 'package:bloodlink/features/responses/domain/donor_response.dart';
@@ -536,4 +537,18 @@ class FakeConnectivityService implements ConnectivityService {
 
   @override
   Stream<bool> changes() => _changes.stream;
+}
+
+/// In-memory donation history.
+class FakeDonationLogStore implements DonationLogStore {
+  final _entries = <String, DonationEntry>{};
+
+  @override
+  Future<void> record(DonationEntry entry) async =>
+      _entries.putIfAbsent(entry.requestId, () => entry);
+
+  @override
+  Future<List<DonationEntry>> all() async =>
+      _entries.values.toList()
+        ..sort((a, b) => b.donatedAt.compareTo(a.donatedAt));
 }
