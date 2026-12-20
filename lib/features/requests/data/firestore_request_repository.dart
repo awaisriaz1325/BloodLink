@@ -44,6 +44,7 @@ class FirestoreRequestRepository implements RequestRepository {
       urgency: urgency,
       status: status,
       verified: d['verified'] == true,
+      flagged: d['flagged'] == true,
       // Null until the server confirms a fresh write.
       createdAt: (d['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       expiresAt: expiresAt.toDate(),

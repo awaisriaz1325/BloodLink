@@ -39,7 +39,8 @@ class RequestPoster {
     final existingId = await _repo.watchMyOpenRequestId(r.requesterUid).first;
     if (existingId != null) {
       final existing = await _repo.watchRequest(existingId).first;
-      if (existing == null) {
+      // Gone, or closed by an admin: the lock is stale.
+      if (existing == null || existing.status != RequestStatus.open) {
         await _repo.clearStaleLock(r.requesterUid);
       } else if (existing.isLapsedAt(now)) {
         await _repo.close(existing, RequestStatus.expired);

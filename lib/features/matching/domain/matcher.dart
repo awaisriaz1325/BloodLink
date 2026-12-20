@@ -55,6 +55,7 @@ List<Match> findMatches({
     if (where == null ||
         r.requesterUid == me.uid ||
         !r.isLiveAt(now) ||
+        r.flagged ||
         !MedicalConfig.canGiveRedCells(group, r.bloodGroup)) {
       continue;
     }

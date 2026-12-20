@@ -53,6 +53,7 @@ class BloodRequest {
     required this.verified,
     required this.createdAt,
     required this.expiresAt,
+    this.flagged = false,
     this.location,
   });
 
@@ -65,8 +66,11 @@ class BloodRequest {
   final Urgency urgency;
   final RequestStatus status;
 
-  /// Set only by hospital staff (Phase 6).
+  /// Set only by an admin.
   final bool verified;
+
+  /// Hidden by an admin pending review: out of the feed and matching.
+  final bool flagged;
   final DateTime createdAt;
   final DateTime expiresAt;
 
@@ -74,6 +78,26 @@ class BloodRequest {
   final GeoCoord? location;
 
   String get heroTag => 'request-badge-$id';
+
+  BloodRequest copyWith({
+    RequestStatus? status,
+    bool? verified,
+    bool? flagged,
+  }) => BloodRequest(
+    id: id,
+    requesterUid: requesterUid,
+    bloodGroup: bloodGroup,
+    units: units,
+    hospitalId: hospitalId,
+    hospitalName: hospitalName,
+    urgency: urgency,
+    status: status ?? this.status,
+    verified: verified ?? this.verified,
+    flagged: flagged ?? this.flagged,
+    createdAt: createdAt,
+    expiresAt: expiresAt,
+    location: location,
+  );
 
   bool isLiveAt(DateTime now) =>
       status == RequestStatus.open && now.isBefore(expiresAt);
@@ -94,7 +118,7 @@ class BloodRequest {
   static List<BloodRequest> feed(
     Iterable<BloodRequest> requests, {
     required DateTime now,
-  }) => requests.where((r) => r.isLiveAt(now)).toList()
+  }) => requests.where((r) => r.isLiveAt(now) && !r.flagged).toList()
     ..sort((a, b) {
       final byUrgency = a.urgency.index.compareTo(b.urgency.index);
       return byUrgency != 0 ? byUrgency : a.expiresAt.compareTo(b.expiresAt);

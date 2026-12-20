@@ -239,6 +239,7 @@ class FakeProfileRepository implements ProfileRepository {
       lastDonationAt: p.lastDonationAt,
       donationCount: p.donationCount,
       criticalCount: p.criticalCount,
+      isAdmin: p.isAdmin,
     );
     _changes.add(uid);
   }
@@ -324,20 +325,7 @@ class FakeRequestRepository implements RequestRepository {
   @override
   Future<void> close(BloodRequest request, RequestStatus status) async {
     final r = requests[request.id]!;
-    requests[request.id] = BloodRequest(
-      id: r.id,
-      requesterUid: r.requesterUid,
-      bloodGroup: r.bloodGroup,
-      units: r.units,
-      hospitalId: r.hospitalId,
-      hospitalName: r.hospitalName,
-      urgency: r.urgency,
-      status: status,
-      verified: r.verified,
-      createdAt: r.createdAt,
-      expiresAt: r.expiresAt,
-      location: r.location,
-    );
+    requests[request.id] = r.copyWith(status: status);
     locks.remove(r.requesterUid);
     _changes.add(null);
   }

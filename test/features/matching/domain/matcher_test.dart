@@ -28,6 +28,7 @@ BloodRequest req(
   String owner = 'other',
   RequestStatus status = RequestStatus.open,
   Duration left = const Duration(hours: 5),
+  bool flagged = false,
 }) => BloodRequest(
   id: id,
   requesterUid: owner,
@@ -38,6 +39,7 @@ BloodRequest req(
   urgency: urgency,
   status: status,
   verified: false,
+  flagged: flagged,
   createdAt: now.subtract(const Duration(hours: 1)),
   expiresAt: now.add(left),
   location: at,
@@ -124,6 +126,7 @@ void main() {
           req('closed', status: RequestStatus.fulfilled),
           req('lapsed', left: const Duration(minutes: -1)),
           req('far', at: const GeoCoord(33.9105, 73.05698)),
+          req('flagged', flagged: true),
         ],
         radiusKm: 20,
         now: now,

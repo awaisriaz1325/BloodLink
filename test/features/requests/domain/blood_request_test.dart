@@ -7,6 +7,7 @@ BloodRequest _req(
   Urgency urgency,
   DateTime expiresAt, {
   RequestStatus status = RequestStatus.open,
+  bool flagged = false,
 }) => BloodRequest(
   id: id,
   requesterUid: 'u',
@@ -17,6 +18,7 @@ BloodRequest _req(
   urgency: urgency,
   status: status,
   verified: false,
+  flagged: flagged,
   createdAt: DateTime(2026, 12, 20, 8),
   expiresAt: expiresAt,
 );
@@ -84,5 +86,26 @@ void main() {
     expect(left(const Duration(hours: 5, minutes: 10)), '5 h left');
     expect(left(const Duration(days: 2, hours: 3)), '2 days left');
     expect(left(const Duration(minutes: -5)), 'Expired');
+  });
+
+  test('flagged requests stay out of the feed', () {
+    final later = now.add(const Duration(hours: 3));
+    final feed = BloodRequest.feed([
+      _req('ok', Urgency.high, later),
+      _req('bad', Urgency.critical, later, flagged: true),
+    ], now: now);
+    expect(feed.map((r) => r.id), ['ok']);
+  });
+
+  test('copyWith changes only what it is given', () {
+    final r = _req('a', Urgency.high, now.add(const Duration(hours: 1)));
+    final v = r.copyWith(verified: true);
+    expect(v.verified, isTrue);
+    expect(v.flagged, isFalse);
+    expect(v.status, RequestStatus.open);
+    expect(
+      r.copyWith(flagged: true, status: RequestStatus.cancelled).status,
+      RequestStatus.cancelled,
+    );
   });
 }

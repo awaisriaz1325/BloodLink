@@ -125,4 +125,37 @@ void main() {
     expect(await repo.readPhone('u1'), '+923001234567');
     expect(await repo.readPhone('nobody'), isNull);
   });
+
+  test(
+    'the admin flag set in the console is read, and never written',
+    () async {
+      await db.doc('users/u9').set({
+        'displayName': 'Admin',
+        'role': 'donor',
+        'bloodGroup': 'O+',
+        'available': true,
+        'admin': true,
+      });
+      final p = await repo.watchProfile('u9').first;
+      expect(p!.isAdmin, isTrue);
+
+      await repo.saveProfile(
+        UserProfile(
+          uid: 'u9',
+          displayName: 'Admin Ali',
+          role: UserRole.donor,
+          bloodGroup: BloodGroup.oPositive,
+          available: true,
+        ),
+        phone: '+923001234567',
+      );
+      expect((await db.doc('users/u9').get()).data()!['admin'], isTrue);
+      expect((await repo.watchProfile('u1').first), isNull);
+    },
+  );
+
+  test('profiles without the flag are not admins', () async {
+    await repo.saveProfile(donor, phone: '+923001234567');
+    expect((await repo.watchProfile('u1').first)!.isAdmin, isFalse);
+  });
 }

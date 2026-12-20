@@ -35,6 +35,7 @@ class FirestoreProfileRepository implements ProfileRepository {
       criticalCount: data['criticalCount'] is int
           ? data['criticalCount'] as int
           : 0,
+      isAdmin: data['admin'] == true,
     );
   }
 

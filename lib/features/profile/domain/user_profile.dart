@@ -13,6 +13,7 @@ class UserProfile {
     this.lastDonationAt,
     this.donationCount = 0,
     this.criticalCount = 0,
+    this.isAdmin = false,
   });
 
   final String uid;
@@ -29,4 +30,7 @@ class UserProfile {
 
   /// Of those, donations to critical requests.
   final int criticalCount;
+
+  /// Set only by the project owner in the Firebase console (`admin: true`).
+  final bool isAdmin;
 }
