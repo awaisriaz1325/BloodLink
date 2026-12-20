@@ -129,4 +129,40 @@ class NewRequest {
 
   /// The hospital's location, from the curated catalog.
   final GeoCoord location;
+
+  /// For the offline queue (SQLite). Times are stored in UTC.
+  Map<String, Object?> toJson() => {
+    'requesterUid': requesterUid,
+    'bloodGroup': bloodGroup.label,
+    'units': units,
+    'hospitalId': hospitalId,
+    'hospitalName': hospitalName,
+    'urgency': urgency.name,
+    'expiresAt': expiresAt.toUtc().toIso8601String(),
+    'lat': location.lat,
+    'lng': location.lng,
+  };
+
+  /// Throws [FormatException] on anything it doesn't recognise.
+  factory NewRequest.fromJson(Map<String, Object?> json) {
+    final group = BloodGroup.fromLabel(json['bloodGroup'] as String?);
+    final urgency = Urgency.fromName(json['urgency'] as String?);
+    final expires = DateTime.tryParse(json['expiresAt'] as String? ?? '');
+    if (group == null || urgency == null || expires == null) {
+      throw const FormatException('Not a saved request');
+    }
+    return NewRequest(
+      requesterUid: json['requesterUid']! as String,
+      bloodGroup: group,
+      units: json['units']! as int,
+      hospitalId: json['hospitalId']! as String,
+      hospitalName: json['hospitalName']! as String,
+      urgency: urgency,
+      expiresAt: expires,
+      location: GeoCoord(
+        (json['lat']! as num).toDouble(),
+        (json['lng']! as num).toDouble(),
+      ),
+    );
+  }
 }

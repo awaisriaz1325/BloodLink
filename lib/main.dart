@@ -1,5 +1,8 @@
 import 'package:bloodlink/app/app.dart';
+import 'package:bloodlink/core/storage/app_database.dart';
 import 'package:bloodlink/core/storage/local_settings.dart';
+import 'package:bloodlink/features/requests/data/sqlite_pending_request_store.dart';
+import 'package:bloodlink/features/requests/domain/pending_request_store.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -11,10 +14,16 @@ Future<void> main() async {
   await Firebase.initializeApp();
   await GoogleSignIn.instance.initialize();
   final settings = await SharedPrefsLocalSettings.create();
+  final db = await AppDatabase.open();
 
   runApp(
     ProviderScope(
-      overrides: [localSettingsProvider.overrideWithValue(settings)],
+      overrides: [
+        localSettingsProvider.overrideWithValue(settings),
+        pendingRequestStoreProvider.overrideWithValue(
+          SqlitePendingRequestStore(db),
+        ),
+      ],
       child: const BloodLinkApp(),
     ),
   );

@@ -1,7 +1,9 @@
 import 'dart:io';
 
 import 'package:bloodlink/app/app.dart';
+import 'package:bloodlink/core/network/connectivity_service.dart';
 import 'package:bloodlink/core/storage/local_settings.dart';
+import 'package:bloodlink/features/requests/domain/pending_request_store.dart';
 import 'package:bloodlink/core/time/clock.dart';
 import 'package:bloodlink/features/auth/data/firebase_auth_repository.dart';
 import 'package:bloodlink/features/hospitals/data/asset_hospital_repository.dart';
@@ -38,6 +40,8 @@ Future<ProviderContainer> pumpApp(
   FakeLocationService? location,
   FakeResponseRepository? responses,
   DateTime Function()? clock,
+  FakeConnectivityService? connectivity,
+  FakePendingRequestStore? pendingRequests,
   List<Override> overrides = const [],
 }) async {
   await tester.pumpWidget(
@@ -63,6 +67,12 @@ Future<ProviderContainer> pumpApp(
         testHospitalCatalogOverride,
         // No map tile downloads in tests.
         mapTileLayerProvider.overrideWithValue(const SizedBox.shrink()),
+        connectivityServiceProvider.overrideWithValue(
+          connectivity ?? FakeConnectivityService(),
+        ),
+        pendingRequestStoreProvider.overrideWithValue(
+          pendingRequests ?? FakePendingRequestStore(),
+        ),
         ...overrides,
       ],
       child: const BloodLinkApp(),

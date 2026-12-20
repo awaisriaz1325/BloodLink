@@ -52,7 +52,7 @@ before anything is saved or posted.
   with a Delete button.
 - Only one waiting request at a time (mirrors one open request per person).
 - Sync runs at app start and whenever connectivity comes back:
-  - deadline less than 1 hour away → dropped: "Your request for PIMS
+  - deadline less than 15 minutes away (or past) → dropped: "Your request for PIMS
     expired before it could be sent."
   - already an open request → dropped: "…not sent: you already have an
     open request."

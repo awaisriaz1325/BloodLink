@@ -8,7 +8,10 @@ import 'package:bloodlink/features/profile/domain/blood_group.dart';
 import 'package:bloodlink/features/profile/presentation/blood_group_chips.dart';
 import 'package:bloodlink/features/requests/data/firestore_request_repository.dart';
 import 'package:bloodlink/features/requests/domain/blood_request.dart';
+import 'package:bloodlink/features/requests/presentation/outbox_providers.dart';
 import 'package:bloodlink/features/requests/presentation/request_providers.dart';
+import 'package:bloodlink/features/requests/domain/request_poster.dart';
+import 'package:bloodlink/core/network/connectivity_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -94,36 +97,49 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> {
       _posting = true;
       _error = null;
     });
-    final repo = ref.read(requestRepositoryProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final request = NewRequest(
+      requesterUid: user.uid,
+      bloodGroup: _group!,
+      units: _units,
+      hospitalId: _hospital!.id,
+      hospitalName: _hospital!.name,
+      location: _hospital!.coord,
+      urgency: _urgency,
+      expiresAt: _deadline(now),
+    );
     try {
-      // One open request per person: tidy up a lapsed or broken one first.
-      final existingId = await ref.read(
-        myOpenRequestIdProvider(user.uid).future,
-      );
-      if (existingId != null) {
-        final existing = await ref.read(requestProvider(existingId).future);
-        if (existing == null) {
-          await repo.clearStaleLock(user.uid);
-        } else if (existing.isLapsedAt(now)) {
-          await repo.close(existing, RequestStatus.expired);
-        } else {
-          setState(() => _error = 'You already have an open request.');
-          return;
-        }
+      final waiting = await ref.read(pendingRequestsProvider.future);
+      if (waiting.isNotEmpty) {
+        setState(
+          () => _error =
+              'You have a request waiting to send. Delete it or wait '
+              'until it sends.',
+        );
+        return;
       }
-      final id = await repo.create(
-        NewRequest(
-          requesterUid: user.uid,
-          bloodGroup: _group!,
-          units: _units,
-          hospitalId: _hospital!.id,
-          hospitalName: _hospital!.name,
-          location: _hospital!.coord,
-          urgency: _urgency,
-          expiresAt: _deadline(now),
-        ),
-      );
-      if (mounted) context.go(AppRoutes.requestDetail(id));
+      // No network: keep it on the phone; it sends itself later.
+      if (!await ref.read(connectivityServiceProvider).isOnline()) {
+        await ref.read(pendingRequestsProvider.notifier).add(request);
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text(
+              "Saved on this phone. It will be sent when you're back "
+              'online.',
+            ),
+          ),
+        );
+        if (mounted) context.go(AppRoutes.requests);
+        return;
+      }
+      final outcome = await RequestPoster(ref.read(requestRepositoryProvider))
+          .post(request, now: now);
+      switch (outcome) {
+        case Posted(:final id) || AlreadySent(:final id):
+          if (mounted) context.go(AppRoutes.requestDetail(id));
+        case AlreadyOpen():
+          setState(() => _error = 'You already have an open request.');
+      }
     } on Exception {
       if (mounted) {
         setState(

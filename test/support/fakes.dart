@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:bloodlink/core/network/connectivity_service.dart';
+import 'package:bloodlink/features/requests/domain/pending_request_store.dart';
+
 import 'package:bloodlink/features/responses/domain/donor_response.dart';
 import 'package:bloodlink/features/responses/domain/response_repository.dart';
 import 'package:bloodlink/features/matching/domain/distance_band.dart';
@@ -279,8 +282,12 @@ class FakeRequestRepository implements RequestRepository {
   @override
   Stream<String?> watchMyOpenRequestId(String uid) => _watch(() => locks[uid]);
 
+  /// When set, [create] throws it (e.g. a network failure).
+  Object? createError;
+
   @override
   Future<String> create(NewRequest r) async {
+    if (createError case final e?) throw e;
     if (locks.containsKey(r.requesterUid)) {
       throw StateError('lock exists: rules would refuse this');
     }
@@ -491,4 +498,42 @@ class FakeResponseRepository implements ResponseRepository {
     await countGate;
     put(_with(_current(r), counted: true));
   }
+}
+
+/// In-memory offline queue.
+class FakePendingRequestStore implements PendingRequestStore {
+  final _rows = <PendingRequest>[];
+  var _next = 1;
+
+  @override
+  Future<List<PendingRequest>> all() async => List.of(_rows);
+
+  @override
+  Future<int> add(NewRequest request, {required DateTime at}) async {
+    final id = _next++;
+    _rows.add(PendingRequest(id: id, request: request, createdAt: at));
+    return id;
+  }
+
+  @override
+  Future<void> remove(int id) async => _rows.removeWhere((p) => p.id == id);
+}
+
+/// Scriptable network state.
+class FakeConnectivityService implements ConnectivityService {
+  FakeConnectivityService({this.online = true});
+
+  bool online;
+  final _changes = StreamController<bool>.broadcast();
+
+  void setOnline(bool value) {
+    online = value;
+    _changes.add(value);
+  }
+
+  @override
+  Future<bool> isOnline() async => online;
+
+  @override
+  Stream<bool> changes() => _changes.stream;
 }

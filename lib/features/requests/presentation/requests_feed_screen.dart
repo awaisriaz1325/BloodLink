@@ -13,6 +13,7 @@ import 'package:bloodlink/features/matching/domain/matcher.dart';
 import 'package:bloodlink/features/matching/presentation/match_providers.dart';
 import 'package:bloodlink/features/requests/domain/blood_request.dart';
 import 'package:bloodlink/features/requests/presentation/request_card.dart';
+import 'package:bloodlink/features/requests/presentation/outbox_providers.dart';
 import 'package:bloodlink/features/requests/presentation/request_providers.dart';
 import 'package:bloodlink/features/responses/presentation/response_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,6 +50,7 @@ class _RequestsFeedScreenState extends ConsumerState<RequestsFeedScreen> {
       ),
       body: Column(
         children: [
+          const _PendingBanners(),
           const _TripBanners(),
           if (donates)
             Padding(
@@ -234,6 +236,44 @@ class _TripBanners extends ConsumerWidget {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () =>
                     context.go(AppRoutes.requestDetail(trip.requestId)),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Requests saved on this phone while offline.
+class _PendingBanners extends ConsumerWidget {
+  const _PendingBanners();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final waiting = ref.watch(pendingRequestsProvider).value ?? const [];
+    if (waiting.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Column(
+        children: [
+          for (final p in waiting)
+            Card(
+              color: Theme.of(context).colorScheme.tertiaryContainer,
+              child: ListTile(
+                leading: const Icon(Icons.cloud_upload_outlined),
+                title: Text(
+                  'Waiting to send · ${p.request.bloodGroup.label} at '
+                  '${p.request.hospitalName}',
+                ),
+                subtitle: const Text(
+                  "Sends automatically when you're back online.",
+                ),
+                trailing: IconButton(
+                  tooltip: 'Delete waiting request',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () =>
+                      ref.read(pendingRequestsProvider.notifier).remove(p.id),
+                ),
               ),
             ),
         ],

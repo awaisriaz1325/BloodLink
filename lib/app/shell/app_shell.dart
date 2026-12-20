@@ -1,6 +1,7 @@
 import 'package:bloodlink/features/location/presentation/location_providers.dart';
 import 'package:bloodlink/features/matching/presentation/match_providers.dart';
 import 'package:bloodlink/features/matching/presentation/new_match_listener.dart';
+import 'package:bloodlink/features/requests/presentation/outbox_providers.dart';
 import 'package:bloodlink/features/responses/presentation/trip_host.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -47,7 +48,9 @@ class _AppShellState extends ConsumerState<AppShell> {
     );
 
     return Scaffold(
-      body: TripHost(child: NewMatchListener(child: shell)),
+      body: OutboxHost(
+        child: TripHost(child: NewMatchListener(child: shell)),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: shell.currentIndex,
         onDestinationSelected: (index) => shell.goBranch(
