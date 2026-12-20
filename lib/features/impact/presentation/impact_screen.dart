@@ -1,20 +1,124 @@
+import 'package:bloodlink/app/session/session_providers.dart';
+import 'package:bloodlink/app/session/session_status.dart';
 import 'package:bloodlink/app/shell/app_drawer.dart';
 import 'package:bloodlink/core/widgets/empty_state.dart';
+import 'package:bloodlink/features/impact/domain/impact.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Impact tab. Badges and the lives-impacted counter arrive in Phase 4.
-class ImpactScreen extends StatelessWidget {
+/// Impact tab: the donor's confirmed donations, an "up to" lives figure,
+/// and badges. Counts only move when a requester confirms a donation.
+class ImpactScreen extends ConsumerWidget {
   const ImpactScreen({super.key});
 
+  static const disclaimer =
+      'Lives helped is an estimate: one donation can help up to 3 people. '
+      'Final eligibility is decided by the blood bank.';
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = switch (ref.watch(sessionStatusProvider)) {
+      SessionReady(:final profile) => profile,
+      _ => null,
+    };
     return Scaffold(
       appBar: AppBar(title: const Text('Impact')),
       drawer: const AppDrawer(),
-      body: const EmptyState(
-        icon: Icons.emoji_events,
-        title: 'Your impact will show here',
-        message: 'Badges and the lives you have helped arrive soon.',
+      body: profile == null || !profile.role.includesDonor
+          ? const EmptyState(
+              icon: Icons.emoji_events,
+              title: 'Impact is for donors',
+              message:
+                  'Switch your role to donor or both in your profile to '
+                  'start earning badges.',
+            )
+          : _ImpactBody(impact: Impact.of(profile)),
+    );
+  }
+}
+
+class _ImpactBody extends StatelessWidget {
+  const _ImpactBody({required this.impact});
+
+  final Impact impact;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final n = impact.donations;
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        Card(
+          color: theme.colorScheme.primaryContainer,
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              children: [
+                Icon(
+                  Icons.favorite,
+                  size: 48,
+                  color: theme.colorScheme.onPrimaryContainer,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '$n ${n == 1 ? 'donation' : 'donations'}',
+                  style: theme.textTheme.headlineMedium,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Up to ${impact.livesUpTo} lives helped',
+                  style: theme.textTheme.titleMedium,
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+        Text('Badges', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        for (final b in impact.earned) _BadgeCard(badge: b, earned: true),
+        for (final b in impact.locked) _BadgeCard(badge: b, earned: false),
+        const SizedBox(height: 16),
+        Text(
+          ImpactScreen.disclaimer,
+          style: theme.textTheme.bodySmall,
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+}
+
+class _BadgeCard extends StatelessWidget {
+  const _BadgeCard({required this.badge, required this.earned});
+
+  final ImpactBadge badge;
+  final bool earned;
+
+  String get _how => switch (badge) {
+    ImpactBadge.criticalResponder => 'Donate for a critical request',
+    ImpactBadge(threshold: 1) => 'Your first confirmed donation',
+    _ => '${badge.threshold} confirmed donations',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      label: '${badge.title}, ${earned ? 'Earned' : 'Locked'}. $_how',
+      excludeSemantics: true,
+      child: Card(
+        child: ListTile(
+          leading: Icon(
+            earned ? Icons.military_tech : Icons.lock_outline,
+            color: earned ? scheme.primary : scheme.outline,
+          ),
+          title: Text(badge.title),
+          subtitle: Text(_how),
+          trailing: Text(earned ? 'Earned' : 'Locked'),
+          enabled: earned,
+        ),
       ),
     );
   }

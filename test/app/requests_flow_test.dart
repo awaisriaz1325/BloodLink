@@ -295,7 +295,7 @@ void main() {
       for (final (tab, text) in [
         ('Radar', 'Set your location to see matches'),
         ('Donate', 'Available to donate'),
-        ('Impact', 'Your impact will show here'),
+        ('Impact', '0 donations'),
         ('Requests', 'No open requests'),
       ]) {
         await tester.tap(
