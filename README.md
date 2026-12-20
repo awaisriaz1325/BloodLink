@@ -20,7 +20,7 @@ CSC303 Mobile Application Development lab final.
 | 3 | Location and matching: permission flow, area fallback, For me feed, distance bands, live OSM radar, rules v3 | Done |
 | 4 | Responses and arrival: offers, confirm/decline, self-shared contacts, live trip status, auto-arrive, donation counting, Impact badges, rules v4 | Done |
 | 5 | Device features: donor-card scan (camera + on-device ML Kit), shake to request, SQLite offline queue, donation history (DataTable) | Done |
-| 6 | Hospitals API, staff and admin | Next |
+| 6 | Admin moderation (DataTable), user reports, edit profile, live hospital list (Overpass API + SQLite cache), accessibility checks, rules v5 | Done |
 | 7–8 | Notifications, launch | Planned |
 
 ## Requirements
@@ -87,7 +87,7 @@ every push (`.github/workflows/ci.yml`).
 rules tests, then publish it: Firebase console → **Firestore Database →
 Rules** → paste the whole file → **Publish**.
 
-What the rules allow today (v4):
+What the rules allow today (v5):
 
 - `users/{uid}` and `users/{uid}/private/contact`: only the owner.
 - `requests/{id}`: readable by anyone who finished setup; created only by
@@ -110,7 +110,22 @@ What the rules allow today (v4):
 - `users/{uid}` donation counts: a normal profile save can't change them.
   They go up by exactly one (critical count by one only for a critical
   request) in the same batch that marks a donated response as counted.
+- Admin: a user whose `users/{uid}` document has `admin: true`. Only the
+  project owner sets it, in the Firebase console; the app can neither set
+  nor clear it. An admin may verify, flag (hide) or unflag any request,
+  and close an open one as fulfilled or cancelled. Nothing else about a
+  request changes.
+- `reports/{requestId_uid}`: any user with a profile reports a request
+  once, with a fixed reason and no free text. Only an admin reads and
+  resolves them; reports are never deleted.
 - Everything else: denied.
+
+### Making yourself admin
+
+1. Firebase console → **Firestore Database → Data → users →** your user
+   document (its id is your UID: **Authentication → Users**).
+2. **Add field**: name `admin`, type **boolean**, value **true**.
+3. Reopen the app. **Admin** appears in the ☰ menu.
 
 ## Location and privacy
 
@@ -143,8 +158,16 @@ What the rules allow today (v4):
 
 `assets/data/hospitals.json` is a hand-picked list of 21 hospitals in
 Rawalpindi and Islamabad. Coordinates come from OpenStreetMap
-(© OpenStreetMap contributors, ODbL 1.0), looked up on 2026-12-20. Phase 6
-adds a live source on top of it.
+(© OpenStreetMap contributors, ODbL 1.0), looked up on 2026-12-20.
+
+On top of it, the Hospitals screen fetches every named hospital in the
+area from OpenStreetMap through the public Overpass API
+(`overpass-api.de`), when opened with no copy or one over 30 days old, or
+when the user taps refresh. The result is cached in SQLite; if the fetch
+fails, the app keeps the saved or built-in list. Places only in
+OpenStreetMap are added after the curated ones and are not checked by
+BloodLink. The Overpass usage policy asks for light use and an
+identifying User-Agent, both of which the app follows.
 
 ## Project layout
 
