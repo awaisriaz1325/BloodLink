@@ -1,6 +1,6 @@
 # Phase 3 — Location and matching: design
 
-Date: 2026-12-20 · Status: draft, awaiting owner approval
+Date: 2026-12-20 · Status: approved by owner
 
 ## Intent
 

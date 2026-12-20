@@ -82,7 +82,7 @@ emulator for rules.
   - `List<Match> findMatches({required UserProfile me, required GeoCoord at, required Iterable<BloodRequest> requests, required double radiusKm, required DateTime now})`. It drops requests that are not live, are your own, have no location, are beyond the radius, or are incompatible. It sorts by urgency index, then distance, then expiresAt.
 - Consumes: `BloodRequest.location` (`GeoCoord?`) from Task 2. Add the field in this task: it is optional, defaults to null, and Task 2 wires it.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `canGiveRedCells`: check all 64 pairs against the spec table. Examples: O− gives to every group; AB+ gives only to AB+; A+ gives to A+ and AB+ only.
   - `distanceKmTo`: the PIMS (33.7014, 73.0476) to Holy Family (33.6406, 73.0779) distance is about 7.4 km, within ±0.3 km. The same point gives 0.
   - `DistanceBand.fromKm`: 0 and 1.99 give under2; 2.0 and 4.99 give from2to5; 5 gives from5to10; 10 gives from10to20; 20 gives over20.
@@ -90,10 +90,10 @@ emulator for rules.
   - `matchBlocker`: requester gives notDonor; a donor with null blood group gives noBloodGroup (Review Focus 2); available false gives unavailable; donated 10 days ago gives notEligible; at null gives noLocation; an ok profile gives null.
   - `findMatches`: an O− donor at Holy Family sees an A+ request at PIMS. It excludes their own request, a request with no location, a closed request, a lapsed request, one beyond 5 km when the radius is 5, and an AB+ donor's request for O+. The order is critical before high; within the same urgency, nearer first.
 
-- [ ] **Step 2: Run** `flutter test test/core/geo test/features/matching`. Expected: they FAIL to compile, because the symbols are missing.
-- [ ] **Step 3: Implement** the files above. Add the spec's TODO(verify) comments to the table and the interval, citing the PBTA FAQ's 12-week / 56-day conflict.
-- [ ] **Step 4: Run** the same tests. Expected: all PASS.
-- [ ] **Step 5: Commit** `feat(matching): compatibility, eligibility, distance bands, matcher`.
+- [x] **Step 2: Run** `flutter test test/core/geo test/features/matching`. Expected: they FAIL to compile, because the symbols are missing.
+- [x] **Step 3: Implement** the files above. Add the spec's TODO(verify) comments to the table and the interval, citing the PBTA FAQ's 12-week / 56-day conflict.
+- [x] **Step 4: Run** the same tests. Expected: all PASS.
+- [x] **Step 5: Commit** `feat(matching): compatibility, eligibility, distance bands, matcher`.
 
 ### Task 2: Requests carry `geo`; radius query; rules v3
 
@@ -111,17 +111,17 @@ emulator for rules.
   - `FakeRequestRepository.watchNearby` filters by `distanceKmTo <= radiusKm`.
 - Consumes: `GeoCoord` (Task 1).
 
-- [ ] **Step 1: Write the failing repository tests (fake_cloud_firestore).**
+- [x] **Step 1: Write the failing repository tests (fake_cloud_firestore).**
   - `create` writes `geo.geohash` equal to `GeoFirePoint(GeoPoint(33.6406, 73.0779)).geohash`, and `geo.geopoint` equal to that GeoPoint.
   - `_fromDoc` maps `geo.geopoint` to `location`. A document with no `geo` maps to `location == null` and is still returned (Review Focus 4).
   - `watchNearby(PIMS, 10)` returns a request at Holy Family (about 7 km) but not one at a point 30 km away.
-- [ ] **Step 2: Run** `flutter test test/features/requests/data`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: Run** `flutter test test/features/requests/data`. Expected: FAIL.
+- [x] **Step 3: Implement.**
   - `watchNearby` uses `GeoCollectionReference(_requests).subscribeWithin(center: GeoFirePoint(GeoPoint(...)), radiusInKm: r, field: 'geo', geopointFrom: (d) => (d['geo'] as Map)['geopoint'] as GeoPoint, strictMode: true)`. Map the results through `_fromDoc`, and add no `where` clause.
   - The new-request screen passes `_hospital!.coord`.
   - Add `nearbyRequestsProvider = StreamProvider.family<List<BloodRequest>, ({GeoCoord center, double radiusKm})>`. GeoCoord needs `==` and `hashCode`.
-- [ ] **Step 4: Run** `flutter test`. Expected: all PASS; existing flow tests still pass.
-- [ ] **Step 5: Rules v3 tests first** in `firestore/test/requests.test.js`.
+- [x] **Step 4: Run** `flutter test`. Expected: all PASS; existing flow tests still pass.
+- [x] **Step 5: Rules v3 tests first** in `firestore/test/requests.test.js`.
   - `newRequest()` gains a valid `geo` (`{geohash: 'tmzu3b2x5', geopoint: new GeoPoint(33.6406, 73.0779)}`).
   - New cases:
     - refuses a request without `geo`
@@ -131,7 +131,7 @@ emulator for rules.
     - refuses a `geohash` of 13 characters
     - the owner cannot change `geo` on close (already covered by `affectedKeys`; assert it)
   - Run `npm test` in `firestore/`. Expected: the new refusals pass only after the rules change, and the valid-geo create FAILS before it.
-- [ ] **Step 6: Rules.** In `validNewRequest`, add `'geo'` to both `hasOnly` and `hasAll`, and add:
+- [x] **Step 6: Rules.** In `validNewRequest`, add `'geo'` to both `hasOnly` and `hasAll`, and add:
   ```
   && data.geo is map
   && data.geo.keys().hasOnly(['geohash', 'geopoint'])
@@ -141,7 +141,7 @@ emulator for rules.
   && data.geo.geopoint is latlng
   ```
   Change the header to v3. Run `npm test`. Expected: all PASS.
-- [ ] **Step 7: Commit** `feat(requests): hospital geo on requests, radius query, rules v3`.
+- [x] **Step 7: Commit** `feat(requests): hospital geo on requests, radius query, rules v3`.
 
 ### Task 3: Location access, my location, settings storage, permission sheet
 
@@ -170,23 +170,23 @@ emulator for rules.
   - `Future<void> showLocationSheet(BuildContext context)`.
   - `FakeLocationService` with settable `access`, a `StreamController<GeoCoord>` for positions, and call counters. `pumpApp` gains `location:` (default: denied, no positions).
 
-- [ ] **Step 1: Write the failing provider tests** (`ProviderContainer.test` with fakes).
+- [x] **Step 1: Write the failing provider tests** (`ProviderContainer.test` with fakes).
   - Granted with position P gives `myLocation.source == gps` and coord P.
   - Denied, with area `rawalpindi-holy-family-hospital`, gives source area with Holy Family's coord and areaName.
   - Denied with no area gives null.
   - An area id `gone-hospital` gives null.
   - A positions stream error falls back to the area.
   - `matchRadiusKm` defaults to 10 and `set(20)` persists to the fake settings.
-- [ ] **Step 2: Write the failing sheet tests.** The sheet shows the rationale copy verbatim.
+- [x] **Step 2: Write the failing sheet tests.** The sheet shows the rationale copy verbatim.
   - **Allow:** calls `request()` once; when the result is granted, the sheet closes.
   - **Denied forever:** the primary button reads "Open settings" and calls `openAppSettings`.
   - **Service off:** the primary button reads "Turn on location" and calls `openLocationSettings`.
   - **Pick my area:** choosing "CDA Hospital" stores its id.
   - **Not now:** closes and stores nothing.
-- [ ] **Step 3: Run** `flutter test test/features/location`. Expected: FAIL.
-- [ ] **Step 4: Implement** the files listed. Add the manifest permissions.
-- [ ] **Step 5: Run** `flutter test`. Expected: all PASS.
-- [ ] **Step 6: Commit** `feat(location): permission flow, my location, area fallback, radius setting`.
+- [x] **Step 3: Run** `flutter test test/features/location`. Expected: FAIL.
+- [x] **Step 4: Implement** the files listed. Add the manifest permissions.
+- [x] **Step 5: Run** `flutter test`. Expected: all PASS.
+- [x] **Step 6: Commit** `feat(location): permission flow, my location, area fallback, radius setting`.
 
 ### Task 4: Matching in the Requests tab: chips, bands, banner, badge, detail
 
@@ -204,7 +204,7 @@ emulator for rules.
   - `NewMatchListener` (a widget wrapping the shell body). After the first data load, any newly seen match id shows a SnackBar: "New {group} request · {band} · {hospital}", with the action **View** going to `AppRoutes.requestDetail(id)`.
 - Consumes: Task 1's matcher, Task 2's `nearbyRequestsProvider`, Task 3's `myLocationProvider` and `matchRadiusKmProvider`.
 
-- [ ] **Step 1: Write the failing widget tests** (pumpApp with fake location granted at Holy Family; profile O−, available, never donated).
+- [x] **Step 1: Write the failing widget tests** (pumpApp with fake location granted at Holy Family; profile O−, available, never donated).
   - The Requests tab shows the chips "For me" and "All", with "For me" selected. An A+ request at PIMS shows "~5–10 km away". A request 30 km away is absent from "For me" and present in "All".
   - A Phase 2 request with no location is absent from "For me". In "All" it shows no band (Review Focus 4).
   - A requester-only profile shows no chips and lists all requests.
@@ -216,12 +216,12 @@ emulator for rules.
     - none: "No matching requests nearby"
   - The Requests destination shows a Badge with "1". After the fake repository adds a second matching request, a SnackBar containing "New B+ request" appears, and tapping View opens its detail.
   - Detail shows "About 5–10 km from you".
-- [ ] **Step 2: Run.** Expected: FAIL.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: Run.** Expected: FAIL.
+- [x] **Step 3: Implement.**
   - "For me" lists `MatchState.matches`. "All" keeps `requestFeedProvider` and adds bands when the location is known.
   - The chip choice is local widget state.
-- [ ] **Step 4: Run** `flutter test`. Expected: all PASS.
-- [ ] **Step 5: Commit** `feat(matching): For me feed, distance bands, new-match alerts, tab badge`.
+- [x] **Step 4: Run** `flutter test`. Expected: all PASS.
+- [x] **Step 5: Commit** `feat(matching): For me feed, distance bands, new-match alerts, tab badge`.
 
 ### Task 5: Radar map, Donate countdown, Settings
 
@@ -236,7 +236,7 @@ emulator for rules.
   - Marker keys: `Key('hospital-<id>')`, `Key('match-<requestId>')`, `Key('my-location')`.
 - Consumes: `matchStateProvider`, `myLocationProvider`, `hospitalCatalogProvider`, `showLocationSheet`, `daysUntilEligible` and `nextEligibleDate`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - **Radar:**
     - shows a `FlutterMap`, all 21 hospital markers, one match marker with the label "A+", and `my-location`
     - tapping the match marker opens the detail
@@ -247,22 +247,22 @@ emulator for rules.
     - "Match radius" segments 5/10/20, where choosing 20 persists
     - "My area" shows "Not set", and after picking it shows "CDA Hospital"
     - **Clear** removes it
-- [ ] **Step 2: Run.** Expected: FAIL.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: Run.** Expected: FAIL.
+- [x] **Step 3: Implement.**
   - The map centres on `myLocation` at zoom 13, else on `GeoCoord(33.6500, 73.0700)` at zoom 11.
   - Attribution uses `RichAttributionWidget` with `TextSourceAttribution('OpenStreetMap contributors')`. TODO(verify) the constructor when adding the package.
   - Match markers reuse `BloodGroupBadge` without a heroTag. The feed owns the Hero.
-- [ ] **Step 4: Run** `flutter test`. Expected: all PASS.
-- [ ] **Step 5: Commit** `feat(radar): live OSM radar map, donate countdown, radius and area settings`.
+- [x] **Step 4: Run** `flutter test`. Expected: all PASS.
+- [x] **Step 5: Commit** `feat(radar): live OSM radar map, donate countdown, radius and area settings`.
 
 ### Task 6: Verify, ship, report
 
-- [ ] `dart format --output=none --set-exit-if-changed lib test`, `flutter analyze`, `flutter test`. All clean.
-- [ ] Rules: `npm test` in `firestore/` (Java 25, Node 24). All PASS.
-- [ ] Bump `pubspec.yaml` to `0.4.0+4`. Update the README status table (Phase 3 Done, Phase 4 Next), the rules summary (geo) and a location-privacy note. Tick this plan.
-- [ ] `flutter build apk --release --target-platform android-arm64`. Verify:
+- [x] `dart format --output=none --set-exit-if-changed lib test`, `flutter analyze`, `flutter test`. All clean.
+- [x] Rules: `npm test` in `firestore/` (Java 25, Node 24). All PASS.
+- [x] Bump `pubspec.yaml` to `0.4.0+4`. Update the README status table (Phase 3 Done, Phase 4 Next), the rules summary (geo) and a location-privacy note. Tick this plan.
+- [x] `flutter build apk --release --target-platform android-arm64`. Verify:
   - the signer SHA-1 is `a55b0bac…a120`
   - the version is 0.4.0
   - `aapt2 dump badging` lists both location permissions
-- [ ] Commit, push, and check that both CI jobs are green. Send the APK.
-- [ ] Report to the owner: rules v3 paste steps, on-phone checks (permission prompt, "For me" with two phones, radar tiles), assumptions and open items. Ask before Phase 4.
+- [x] Commit, push, and check that both CI jobs are green. Send the APK.
+- [x] Report to the owner: rules v3 paste steps, on-phone checks (permission prompt, "For me" with two phones, radar tiles), assumptions and open items. Ask before Phase 4.

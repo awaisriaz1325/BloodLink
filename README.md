@@ -17,8 +17,9 @@ CSC303 Mobile Application Development lab final.
 | 0 | Foundations: project, Riverpod, go_router, Material 3 theme, font, lints, CI | Done |
 | 1 | Onboarding and auth: splash, intro, email + Google sign-in, role, profile, rules v1 | Done |
 | 2 | Requests core: tabs + Drawer, post/feed/detail with Hero, curated hospitals, rules v2 | Done |
-| 3 | Matching and radar map | Next |
-| 4–8 | Responses, device features, admin, launch | Planned |
+| 3 | Location and matching: permission flow, area fallback, For me feed, distance bands, live OSM radar, rules v3 | Done |
+| 4 | Responses and arrival | Next |
+| 5–8 | Device features, admin, launch | Planned |
 
 ## Requirements
 
@@ -84,14 +85,28 @@ every push (`.github/workflows/ci.yml`).
 rules tests, then publish it: Firebase console → **Firestore Database →
 Rules** → paste the whole file → **Publish**.
 
-What the rules allow today (v2):
+What the rules allow today (v3):
 
 - `users/{uid}` and `users/{uid}/private/contact`: only the owner.
 - `requests/{id}`: readable by anyone who finished setup; created only by
   the requester together with `requestLocks/{uid}` (one open request per
   person); closed only by the requester. Never deleted, never
-  self-verified, no contact details or free text.
+  self-verified, no contact details or free text. Each request carries its
+  hospital's public location as `geo: {geohash, geopoint}`, which can't
+  change after posting.
 - Everything else: denied.
+
+## Location and privacy
+
+- Matching runs on each donor's phone: it compares open requests near the
+  donor with their blood group, availability and last donation date.
+- A donor's location (GPS, or a hospital picked as "my area") stays on the
+  phone. Nothing about where a donor is gets written to Firestore.
+- Other people see only distance bands (Under 2, 2–5, 5–10, 10–20 km).
+- Medical values live in `lib/core/config/medical_config.dart` and are
+  marked TODO(verify) until checked against official guidance.
+- Map tiles come from OpenStreetMap (© OpenStreetMap contributors), used
+  lightly under its tile usage policy.
 
 ## Hospital data
 
