@@ -1,4 +1,5 @@
 import 'package:bloodlink/app/session/session_providers.dart';
+import 'package:bloodlink/app/session/session_status.dart';
 import 'package:bloodlink/core/format/date_format.dart';
 import 'package:bloodlink/core/time/clock.dart';
 import 'package:bloodlink/core/widgets/empty_state.dart';
@@ -10,6 +11,7 @@ import 'package:bloodlink/features/requests/domain/blood_request.dart';
 import 'package:bloodlink/features/requests/presentation/request_card.dart';
 import 'package:bloodlink/features/requests/presentation/request_providers.dart';
 import 'package:bloodlink/features/responses/presentation/donor_response_panel.dart';
+import 'package:bloodlink/features/responses/presentation/requester_offers_section.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -62,6 +64,10 @@ class RequestDetailScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final now = ref.watch(nowProvider);
     final myUid = ref.watch(authStateProvider).value?.uid;
+    final me = switch (ref.watch(sessionStatusProvider)) {
+      SessionReady(:final profile) => profile,
+      _ => null,
+    };
     final here = ref.watch(myLocationProvider)?.coord;
 
     return Scaffold(
@@ -153,6 +159,10 @@ class RequestDetailScreen extends ConsumerWidget {
               ],
             ] else if (r.requesterUid != myUid)
               DonorResponsePanel(request: r),
+            if (r.requesterUid == myUid && me != null) ...[
+              const SizedBox(height: 24),
+              RequesterOffersSection(request: r, me: me),
+            ],
           ],
         ),
         AsyncData() => const EmptyState(

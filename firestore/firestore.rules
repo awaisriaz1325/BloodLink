@@ -136,7 +136,7 @@ service cloud.firestore {
         && data.donorUid == donorUid
         && data.donorName is string
         && data.donorName.size() >= 1
-        && data.donorName.size() <= 60
+        && data.donorName.size() <= 30
         && validBand(data.offerBand)
         && data.status == 'offered'
         && data.liveBand == null

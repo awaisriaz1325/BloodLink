@@ -1,13 +1,19 @@
 import 'package:bloodlink/app/router.dart';
+import 'package:bloodlink/app/session/session_providers.dart';
 import 'package:bloodlink/app/shell/app_drawer.dart';
 import 'package:bloodlink/core/geo/geo_coord.dart';
 import 'package:bloodlink/features/hospitals/data/asset_hospital_repository.dart';
 import 'package:bloodlink/features/hospitals/domain/hospital.dart';
 import 'package:bloodlink/features/location/presentation/location_providers.dart';
 import 'package:bloodlink/features/location/presentation/location_sheet.dart';
+import 'package:bloodlink/features/matching/domain/distance_band.dart';
 import 'package:bloodlink/features/matching/presentation/match_providers.dart';
 import 'package:bloodlink/features/profile/presentation/blood_group_chips.dart';
 import 'package:bloodlink/features/radar/presentation/map_tiles.dart';
+import 'package:bloodlink/features/requests/presentation/request_providers.dart';
+import 'package:bloodlink/features/responses/domain/donor_response.dart';
+import 'package:bloodlink/features/responses/presentation/requester_offers_section.dart';
+import 'package:bloodlink/features/responses/presentation/response_providers.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -24,6 +30,15 @@ class RadarScreen extends ConsumerWidget {
 
   static LatLng _ll(GeoCoord c) => LatLng(c.lat, c.lng);
 
+  /// A donor's ring reaches the outer edge of their band.
+  static double _ringMeters(DistanceBand band) => switch (band) {
+    DistanceBand.under2 => 2000,
+    DistanceBand.from2to5 => 5000,
+    DistanceBand.from5to10 => 10000,
+    DistanceBand.from10to20 => 20000,
+    DistanceBand.over20 => 25000,
+  };
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -32,6 +47,30 @@ class RadarScreen extends ConsumerWidget {
     final hospitals = ref.watch(hospitalCatalogProvider).value?.hospitals;
     final state = ref.watch(matchStateProvider).value;
     final matches = state?.matches ?? const [];
+    final myUid = ref.watch(authStateProvider).value?.uid;
+
+    // Requester: my open request's hospital, ringed by en-route donors.
+    final myRequestId = myUid == null
+        ? null
+        : ref.watch(myOpenRequestIdProvider(myUid)).value;
+    final myRequest = myRequestId == null
+        ? null
+        : ref.watch(requestProvider(myRequestId)).value;
+    final myRequestAt = myRequest?.location;
+    final enRoute = myRequestAt == null
+        ? const <DonorResponse>[]
+        : [
+            for (final r
+                in ref.watch(requestResponsesProvider(myRequest!.id)).value ??
+                    const <DonorResponse>[])
+              if (r.status == ResponseStatus.enRoute && r.liveBand != null) r,
+          ];
+
+    // Donor: where my confirmed trips are headed.
+    final destinations = <GeoCoord>[
+      for (final trip in ref.watch(myActiveTripsProvider))
+        ?ref.watch(requestProvider(trip.requestId)).value?.location,
+    ];
 
     // Zoom out as the radius grows so the search area roughly fits.
     final zoom = here == null
@@ -65,6 +104,23 @@ class RadarScreen extends ConsumerWidget {
             ),
             children: [
               ref.watch(mapTileLayerProvider),
+              if (myRequestAt != null && enRoute.isNotEmpty)
+                CircleLayer(
+                  circles: [
+                    for (final r in enRoute)
+                      CircleMarker(
+                        key: Key('ring-${r.donorUid}'),
+                        point: _ll(myRequestAt),
+                        radius: _ringMeters(r.liveBand!),
+                        useRadiusInMeter: true,
+                        color: theme.colorScheme.primary.withValues(
+                          alpha: 0.08,
+                        ),
+                        borderColor: theme.colorScheme.primary,
+                        borderStrokeWidth: 2,
+                      ),
+                  ],
+                ),
               MarkerLayer(
                 markers: [
                   for (final h in hospitals ?? const <Hospital>[])
@@ -97,6 +153,38 @@ class RadarScreen extends ConsumerWidget {
                           ),
                         ),
                       ),
+                  if (myRequestAt != null)
+                    Marker(
+                      key: const Key('my-request'),
+                      point: _ll(myRequestAt),
+                      width: 44,
+                      height: 44,
+                      child: Tooltip(
+                        message: 'Your request at ${myRequest!.hospitalName}',
+                        child: Icon(
+                          Icons.local_hospital,
+                          size: 44,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                  for (final (i, at) in destinations.indexed)
+                    Marker(
+                      key: i == 0
+                          ? const Key('trip-destination')
+                          : Key('trip-destination-$i'),
+                      point: _ll(at),
+                      width: 44,
+                      height: 44,
+                      child: Tooltip(
+                        message: 'Your trip',
+                        child: Icon(
+                          Icons.flag_circle,
+                          size: 44,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                    ),
                   if (here != null)
                     Marker(
                       key: const Key('my-location'),

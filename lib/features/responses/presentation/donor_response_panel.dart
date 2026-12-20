@@ -95,7 +95,7 @@ class _DonorResponsePanelState extends ConsumerState<DonorResponsePanel> {
           .offer(
             request: _request,
             donorUid: me.uid,
-            donorName: me.displayName.trim().split(RegExp(r'\s+')).first,
+            donorName: _firstName(me.displayName),
             bloodGroup: me.bloodGroup!,
             band: DistanceBand.fromKm(here.distanceKmTo(there)),
             myContact: ContactCard(name: me.displayName, phone: phone),
@@ -296,6 +296,12 @@ class _DonorResponsePanelState extends ConsumerState<DonorResponsePanel> {
         ];
     }
   }
+}
+
+/// The first word of a display name, at most 30 characters (rules v4).
+String _firstName(String displayName) {
+  final first = displayName.trim().split(RegExp(r'\s+')).first;
+  return first.length <= 30 ? first : first.substring(0, 30);
 }
 
 class _Note extends StatelessWidget {
