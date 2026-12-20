@@ -79,6 +79,15 @@ void main() {
       AppRoutes.home,
     ),
     ('ready stays home', ready, AppRoutes.home, null),
+    ('ready root goes home', ready, AppRoutes.root, AppRoutes.home),
+    ('ready may open a request', ready, AppRoutes.requestDetail('r1'), null),
+    ('ready may open settings', ready, AppRoutes.settings, null),
+    (
+      'signed out cannot open a request',
+      const SignedOut(),
+      AppRoutes.requestDetail('r1'),
+      AppRoutes.signIn,
+    ),
     ('ready lets unknown paths reach not-found', ready, '/nope', null),
   ];
 

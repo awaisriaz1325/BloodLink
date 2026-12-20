@@ -11,4 +11,7 @@ abstract interface class ProfileRepository {
     required String phone,
     String? email,
   });
+
+  /// Turns the donor's "available to donate" switch on or off.
+  Future<void> setAvailability(String uid, {required bool available});
 }

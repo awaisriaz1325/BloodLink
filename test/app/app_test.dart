@@ -153,7 +153,7 @@ void main() {
       expect(profiles.saved.single.phone, '+923001234567');
       expect(profiles.saved.single.email, 'ali@example.com');
       expect(profiles.saved.single.profile.role, UserRole.requester);
-      expect(find.text('Hi, Ali'), findsOneWidget);
+      expect(find.text('No open requests'), findsOneWidget);
     });
 
     testWidgets('donor must choose a blood group', (tester) async {
@@ -186,7 +186,7 @@ void main() {
       await tester.tap(find.text('Finish'));
       await tester.pumpAndSettle();
       expect(profiles.saved.single.profile.bloodGroup, BloodGroup.oNegative);
-      expect(find.text('Blood group O-'), findsOneWidget);
+      expect(find.text('No open requests'), findsOneWidget);
     });
 
     testWidgets('an invalid phone number blocks saving', (tester) async {
@@ -250,27 +250,36 @@ void main() {
       profiles = FakeProfileRepository({'u1': _profile});
     });
 
-    testWidgets('lands on home with their name', (tester) async {
+    testWidgets('lands on the Requests tab', (tester) async {
       await pumpApp(tester, auth: auth, profiles: profiles);
-      expect(find.text('Hi, Ali'), findsOneWidget);
-      expect(find.text('Blood group O-'), findsOneWidget);
+      expect(find.widgetWithText(AppBar, 'Requests'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
     });
 
-    testWidgets('sign out returns to sign-in', (tester) async {
+    testWidgets('sign out from the drawer returns to sign-in', (tester) async {
       await pumpApp(tester, auth: auth, profiles: profiles);
-      await tester.tap(find.byTooltip('Sign out'));
+      await tester.tap(find.byTooltip('Open navigation menu'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ali'), findsOneWidget);
+      await tester.tap(find.text('Sign out'));
       await tester.pumpAndSettle();
       expect(find.text('Welcome back'), findsOneWidget);
     });
 
-    testWidgets('theme toggle switches and is saved', (tester) async {
+    testWidgets('theme can be switched in Settings and is saved', (
+      tester,
+    ) async {
       tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
       addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
       final settings = FakeLocalSettings(onboardingSeen: true);
       await pumpApp(tester, settings: settings, auth: auth, profiles: profiles);
 
       expect(_brightness(tester), Brightness.light);
-      await tester.tap(find.byTooltip('Switch to dark theme'));
+      await tester.tap(find.byTooltip('Open navigation menu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dark'));
       await tester.pumpAndSettle();
       expect(_brightness(tester), Brightness.dark);
       expect(settings.themeMode, ThemeMode.dark);
@@ -286,7 +295,7 @@ void main() {
       expect(find.text('Page not found'), findsOneWidget);
       await tester.tap(find.text('Go to home'));
       await tester.pumpAndSettle();
-      expect(find.text('Hi, Ali'), findsOneWidget);
+      expect(find.widgetWithText(AppBar, 'Requests'), findsOneWidget);
     });
   });
 }

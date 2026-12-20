@@ -16,8 +16,9 @@ CSC303 Mobile Application Development lab final.
 |---|---|---|
 | 0 | Foundations: project, Riverpod, go_router, Material 3 theme, font, lints, CI | Done |
 | 1 | Onboarding and auth: splash, intro, email + Google sign-in, role, profile, rules v1 | Done |
-| 2 | Requests core | Next |
-| 3–8 | Matching, responses, device features, admin, launch | Planned |
+| 2 | Requests core: tabs + Drawer, post/feed/detail with Hero, curated hospitals, rules v2 | Done |
+| 3 | Matching and radar map | Next |
+| 4–8 | Responses, device features, admin, launch | Planned |
 
 ## Requirements
 
@@ -82,6 +83,22 @@ every push (`.github/workflows/ci.yml`).
 `firestore/firestore.rules` is the master copy. Change it there, run the
 rules tests, then publish it: Firebase console → **Firestore Database →
 Rules** → paste the whole file → **Publish**.
+
+What the rules allow today (v2):
+
+- `users/{uid}` and `users/{uid}/private/contact`: only the owner.
+- `requests/{id}`: readable by anyone who finished setup; created only by
+  the requester together with `requestLocks/{uid}` (one open request per
+  person); closed only by the requester. Never deleted, never
+  self-verified, no contact details or free text.
+- Everything else: denied.
+
+## Hospital data
+
+`assets/data/hospitals.json` is a hand-picked list of 21 hospitals in
+Rawalpindi and Islamabad. Coordinates come from OpenStreetMap
+(© OpenStreetMap contributors, ODbL 1.0), looked up on 2026-12-20. Phase 6
+adds a live source on top of it.
 
 ## Project layout
 

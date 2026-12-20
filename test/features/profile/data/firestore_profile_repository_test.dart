@@ -91,4 +91,13 @@ void main() {
     await db.doc('users/u3').set({'displayName': 'X', 'role': 'admin'});
     expect(await repo.watchProfile('u3').first, isNull);
   });
+
+  test('availability can be switched without touching other fields', () async {
+    await repo.saveProfile(donor, phone: '+923001234567');
+    await repo.setAvailability('u1', available: false);
+
+    final profile = await repo.watchProfile('u1').first;
+    expect(profile!.available, isFalse);
+    expect(profile.bloodGroup, BloodGroup.oNegative);
+  });
 }

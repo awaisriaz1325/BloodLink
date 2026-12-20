@@ -6,6 +6,8 @@ import 'package:bloodlink/features/auth/domain/auth_failure.dart';
 import 'package:bloodlink/features/auth/domain/auth_repository.dart';
 import 'package:bloodlink/features/profile/domain/profile_repository.dart';
 import 'package:bloodlink/features/profile/domain/user_profile.dart';
+import 'package:bloodlink/features/requests/domain/blood_request.dart';
+import 'package:bloodlink/features/requests/domain/request_repository.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// In-memory [LocalSettings] for tests.
@@ -117,5 +119,107 @@ class FakeProfileRepository implements ProfileRepository {
     saved.add((profile: profile, phone: phone, email: email));
     profiles[profile.uid] = profile;
     _changes.add(profile.uid);
+  }
+
+  @override
+  Future<void> setAvailability(String uid, {required bool available}) async {
+    final p = profiles[uid]!;
+    profiles[uid] = UserProfile(
+      uid: p.uid,
+      displayName: p.displayName,
+      role: p.role,
+      bloodGroup: p.bloodGroup,
+      available: available,
+      lastDonationAt: p.lastDonationAt,
+    );
+    _changes.add(uid);
+  }
+}
+
+/// In-memory [RequestRepository] that mirrors the one-open-request lock.
+class FakeRequestRepository implements RequestRepository {
+  FakeRequestRepository([Iterable<BloodRequest> initial = const []]) {
+    for (final r in initial) {
+      requests[r.id] = r;
+      if (r.status == RequestStatus.open) locks[r.requesterUid] = r.id;
+    }
+  }
+
+  final requests = <String, BloodRequest>{};
+  final locks = <String, String>{};
+
+  /// When set, the open-requests stream fails with it.
+  Object? feedError;
+  final _changes = StreamController<void>.broadcast();
+  int _next = 0;
+
+  Stream<T> _watch<T>(T Function() read) async* {
+    yield read();
+    yield* _changes.stream.map((_) => read());
+  }
+
+  @override
+  Stream<List<BloodRequest>> watchOpenRequests() => feedError != null
+      ? Stream.error(feedError!)
+      : _watch(
+          () => requests.values
+              .where((r) => r.status == RequestStatus.open)
+              .toList(),
+        );
+
+  @override
+  Stream<BloodRequest?> watchRequest(String id) => _watch(() => requests[id]);
+
+  @override
+  Stream<String?> watchMyOpenRequestId(String uid) => _watch(() => locks[uid]);
+
+  @override
+  Future<String> create(NewRequest r) async {
+    if (locks.containsKey(r.requesterUid)) {
+      throw StateError('lock exists: rules would refuse this');
+    }
+    final id = 'req-${_next++}';
+    requests[id] = BloodRequest(
+      id: id,
+      requesterUid: r.requesterUid,
+      bloodGroup: r.bloodGroup,
+      units: r.units,
+      hospitalId: r.hospitalId,
+      hospitalName: r.hospitalName,
+      urgency: r.urgency,
+      status: RequestStatus.open,
+      verified: false,
+      createdAt: DateTime(2026, 12, 20, 12),
+      expiresAt: r.expiresAt,
+    );
+    locks[r.requesterUid] = id;
+    _changes.add(null);
+    return id;
+  }
+
+  @override
+  Future<void> close(BloodRequest request, RequestStatus status) async {
+    final r = requests[request.id]!;
+    requests[request.id] = BloodRequest(
+      id: r.id,
+      requesterUid: r.requesterUid,
+      bloodGroup: r.bloodGroup,
+      units: r.units,
+      hospitalId: r.hospitalId,
+      hospitalName: r.hospitalName,
+      urgency: r.urgency,
+      status: status,
+      verified: r.verified,
+      createdAt: r.createdAt,
+      expiresAt: r.expiresAt,
+    );
+    locks.remove(r.requesterUid);
+    _changes.add(null);
+  }
+
+  @override
+  Future<void> clearStaleLock(String uid) async {
+    locks.remove(uid);
+    _changes.add(null);
   }
 }

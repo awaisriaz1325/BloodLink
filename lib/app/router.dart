@@ -2,7 +2,16 @@ import 'package:bloodlink/app/session/session_providers.dart';
 import 'package:bloodlink/app/session/session_status.dart';
 import 'package:bloodlink/core/widgets/not_found_screen.dart';
 import 'package:bloodlink/features/auth/presentation/sign_in_screen.dart';
-import 'package:bloodlink/features/home/presentation/home_screen.dart';
+import 'package:bloodlink/app/shell/app_shell.dart';
+import 'package:bloodlink/features/donate/presentation/donate_screen.dart';
+import 'package:bloodlink/features/help/presentation/help_screen.dart';
+import 'package:bloodlink/features/hospitals/presentation/hospitals_screen.dart';
+import 'package:bloodlink/features/impact/presentation/impact_screen.dart';
+import 'package:bloodlink/features/radar/presentation/radar_screen.dart';
+import 'package:bloodlink/features/requests/presentation/new_request_screen.dart';
+import 'package:bloodlink/features/requests/presentation/request_detail_screen.dart';
+import 'package:bloodlink/features/requests/presentation/requests_feed_screen.dart';
+import 'package:bloodlink/features/settings/presentation/settings_screen.dart';
 import 'package:bloodlink/features/onboarding/presentation/intro_screen.dart';
 import 'package:bloodlink/features/onboarding/presentation/splash_screen.dart';
 import 'package:bloodlink/features/profile/domain/user_role.dart';
@@ -14,7 +23,21 @@ import 'package:go_router/go_router.dart';
 
 /// Route paths, in one place so screens never hard-code strings.
 abstract final class AppRoutes {
-  static const String home = '/';
+  static const String root = '/';
+
+  /// Where a signed-in, set-up user lands.
+  static const String home = requests;
+
+  static const String radar = '/radar';
+  static const String requests = '/requests';
+  static const String newRequest = '/requests/new';
+  static const String donate = '/donate';
+  static const String impact = '/impact';
+  static const String settings = '/settings';
+  static const String hospitals = '/hospitals';
+  static const String help = '/help';
+
+  static String requestDetail(String id) => '$requests/$id';
   static const String splash = '/splash';
   static const String intro = '/intro';
   static const String signIn = '/sign-in';
@@ -26,6 +49,7 @@ abstract final class AppRoutes {
 }
 
 const _gatePaths = {
+  AppRoutes.root,
   AppRoutes.splash,
   AppRoutes.intro,
   AppRoutes.signIn,
@@ -62,9 +86,66 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: status,
     redirect: (context, state) => redirectFor(status.value, state.uri.path),
     routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => AppShell(navigationShell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.radar,
+                builder: (context, state) => const RadarScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.requests,
+                builder: (context, state) => const RequestsFeedScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'new',
+                    builder: (context, state) => const NewRequestScreen(),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    builder: (context, state) => RequestDetailScreen(
+                      requestId: state.pathParameters['id']!,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.donate,
+                builder: (context, state) => const DonateScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.impact,
+                builder: (context, state) => const ImpactScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
       GoRoute(
-        path: AppRoutes.home,
-        builder: (context, state) => const HomeScreen(),
+        path: AppRoutes.settings,
+        builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.hospitals,
+        builder: (context, state) => const HospitalsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.help,
+        builder: (context, state) => const HelpScreen(),
       ),
       GoRoute(
         path: AppRoutes.splash,

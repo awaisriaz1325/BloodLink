@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// BloodLink Firestore security rules, v1 (Phase 1).
+// BloodLink Firestore security rules, v2 (Phase 2: requests).
 // Deny by default: anything not matched below is refused.
 // Source of truth is this file; tests live in firestore/test/.
 service cloud.firestore {
@@ -51,6 +51,109 @@ service cloud.firestore {
         && data.phone.matches('^[+]923[0-9]{9}$')
         && (data.get('email', null) == null
             || (data.email is string && data.email.size() <= 254));
+    }
+
+    // Signed in and finished setup (has a profile).
+    function hasProfile() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function lockPath(uid) {
+      return /databases/$(database)/documents/requestLocks/$(uid);
+    }
+
+    function requestPath(id) {
+      return /databases/$(database)/documents/requests/$(id);
+    }
+
+    // A new request as the app writes it: no contact details, no free text,
+    // never pre-verified. The deadline may be up to 7 days away (plus an
+    // hour of slack for a phone clock that runs behind).
+    function validNewRequest(data) {
+      return data.keys().hasOnly([
+          'requesterUid', 'bloodGroup', 'units', 'hospitalId', 'hospitalName',
+          'urgency', 'status', 'verified', 'expiresAt', 'createdAt',
+          'updatedAt'])
+        && data.keys().hasAll([
+          'requesterUid', 'bloodGroup', 'units', 'hospitalId', 'hospitalName',
+          'urgency', 'status', 'verified', 'expiresAt', 'createdAt',
+          'updatedAt'])
+        && validBloodGroup(data.bloodGroup)
+        && data.units is int
+        && data.units >= 1
+        && data.units <= 10
+        && data.hospitalId is string
+        && data.hospitalId.size() >= 1
+        && data.hospitalId.size() <= 64
+        && data.hospitalName is string
+        && data.hospitalName.size() >= 1
+        && data.hospitalName.size() <= 120
+        && data.urgency in ['critical', 'high', 'normal']
+        && data.status == 'open'
+        && data.verified == false
+        && data.expiresAt is timestamp
+        && data.expiresAt > request.time
+        && data.expiresAt <= request.time + duration.value(169, 'h')
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    // Blood requests. Any user who finished setup can read them; they hold
+    // no contact details. One open request per person, enforced through
+    // requestLocks/{uid}, which is written in the same batch.
+    match /requests/{requestId} {
+      allow read: if hasProfile();
+
+      allow create: if hasProfile()
+        && request.resource.data.requesterUid == request.auth.uid
+        && validNewRequest(request.resource.data)
+        && !exists(lockPath(request.auth.uid))
+        && getAfter(lockPath(request.auth.uid)).data.requestId == requestId;
+
+      // The owner closes their own open request: fulfilled or cancelled at
+      // any time, expired only once the deadline has passed. Only status
+      // and updatedAt change, and the lock goes in the same batch.
+      allow update: if signedIn()
+        && resource.data.requesterUid == request.auth.uid
+        && resource.data.status == 'open'
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'updatedAt'])
+        && (request.resource.data.status in ['fulfilled', 'cancelled']
+            || (request.resource.data.status == 'expired'
+                && resource.data.expiresAt < request.time))
+        && request.resource.data.updatedAt == request.time
+        && (!existsAfter(lockPath(request.auth.uid))
+            || getAfter(lockPath(request.auth.uid)).data.requestId
+                 != requestId);
+
+      // Requests are kept for history; staff tools come in Phase 6.
+      allow delete: if false;
+    }
+
+    // Points at the owner's one open request.
+    match /requestLocks/{uid} {
+      allow read: if isSelf(uid);
+
+      allow create: if isSelf(uid)
+        && request.resource.data.keys().hasOnly(['requestId', 'createdAt'])
+        && request.resource.data.keys().hasAll(['requestId', 'createdAt'])
+        && request.resource.data.requestId is string
+        && request.resource.data.createdAt == request.time
+        && getAfter(requestPath(request.resource.data.requestId))
+             .data.requesterUid == uid
+        && getAfter(requestPath(request.resource.data.requestId))
+             .data.status == 'open';
+
+      // Freed once its request is no longer open (or is gone). A missing
+      // lock may always be "deleted", so a stuck app can recover.
+      allow delete: if isSelf(uid)
+        && (resource == null
+            || !existsAfter(requestPath(resource.data.requestId))
+            || getAfter(requestPath(resource.data.requestId)).data.status
+                 != 'open');
+
+      allow update: if false;
     }
 
     match /users/{uid} {

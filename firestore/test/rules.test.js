@@ -15,7 +15,11 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
+  setLogLevel,
 } from 'firebase/firestore';
+
+// Refused writes are expected here; keep the output readable.
+setLogLevel('silent');
 
 let env;
 
@@ -192,8 +196,8 @@ describe('users/{uid}/private/contact', () => {
 
 describe('everything else', () => {
   test('is denied by default', async () => {
-    await assertFails(setDoc(doc(db('alice'), 'requests/r1'), { units: 2 }));
-    await assertFails(getDoc(doc(db('alice'), 'requests/r1')));
+    await assertFails(setDoc(doc(db('alice'), 'donations/d1'), { units: 2 }));
+    await assertFails(getDoc(doc(db('alice'), 'donations/d1')));
     await assertFails(setDoc(doc(db('alice'), 'admins/alice'), { ok: true }));
   });
 });

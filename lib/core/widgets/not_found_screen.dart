@@ -1,3 +1,4 @@
+import 'package:bloodlink/app/router.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -26,7 +27,7 @@ class NotFoundScreen extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               FilledButton(
-                onPressed: () => context.go('/'),
+                onPressed: () => context.go(AppRoutes.home),
                 child: const Text('Go to home'),
               ),
             ],

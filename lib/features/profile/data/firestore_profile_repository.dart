@@ -62,6 +62,13 @@ class FirestoreProfileRepository implements ProfileRepository {
       });
     await batch.commit();
   }
+
+  @override
+  Future<void> setAvailability(String uid, {required bool available}) =>
+      _userDoc(uid).update({
+        'available': available,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
 }
 
 final profileRepositoryProvider = Provider<ProfileRepository>(

@@ -1,22 +1,17 @@
 import 'package:bloodlink/app/router.dart';
 import 'package:bloodlink/app/session/session_providers.dart';
 import 'package:bloodlink/core/config/medical_config.dart';
+import 'package:bloodlink/core/format/date_format.dart';
 import 'package:bloodlink/features/profile/data/firestore_profile_repository.dart';
 import 'package:bloodlink/features/profile/domain/blood_group.dart';
 import 'package:bloodlink/features/profile/domain/profile_validators.dart';
 import 'package:bloodlink/features/profile/domain/user_profile.dart';
 import 'package:bloodlink/features/profile/domain/user_role.dart';
+import 'package:bloodlink/features/profile/presentation/blood_group_chips.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-
-const _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
-
-String _formatDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
 
 /// Setup step 2: name, phone and, for donors, blood details.
 class ProfileSetupScreen extends ConsumerStatefulWidget {
@@ -164,20 +159,12 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                       children: [
                         Text('Blood group', style: theme.textTheme.titleMedium),
                         const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final group in BloodGroup.values)
-                              ChoiceChip(
-                                label: Text(group.label),
-                                selected: _bloodGroup == group,
-                                onSelected: (_) {
-                                  setState(() => _bloodGroup = group);
-                                  field.didChange(group);
-                                },
-                              ),
-                          ],
+                        BloodGroupChips(
+                          selected: _bloodGroup,
+                          onSelected: (group) {
+                            setState(() => _bloodGroup = group);
+                            field.didChange(group);
+                          },
                         ),
                         if (field.hasError)
                           Padding(
@@ -198,7 +185,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                     subtitle: Text(
                       _lastDonation == null
                           ? 'Never, or not sure'
-                          : _formatDate(_lastDonation!),
+                          : formatDate(_lastDonation!),
                     ),
                     trailing: _lastDonation == null
                         ? null

@@ -1,0 +1,178 @@
+{
+  "source": "OpenStreetMap contributors",
+  "attribution": "© OpenStreetMap contributors",
+  "license": "ODbL 1.0",
+  "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "retrieved": "2026-12-20",
+  "note": "Curated seed list. Coordinates looked up one by one with Nominatim; review before relying on it. Replaced/extended by a live API in Phase 6.",
+  "hospitals": [
+    {
+      "id": "islamabad-advanced-international-hospital",
+      "name": "Advanced International Hospital",
+      "city": "Islamabad",
+      "lat": 33.69638,
+      "lng": 73.05029,
+      "osm": "node/11217189672"
+    },
+    {
+      "id": "islamabad-akbar-niazi-teaching-hospital",
+      "name": "Akbar Niazi Teaching Hospital",
+      "city": "Islamabad",
+      "lat": 33.75588,
+      "lng": 73.20986,
+      "osm": "way/1472917062"
+    },
+    {
+      "id": "islamabad-ali-medical-centre",
+      "name": "Ali Medical Centre",
+      "city": "Islamabad",
+      "lat": 33.71047,
+      "lng": 73.04176,
+      "osm": "node/240218764"
+    },
+    {
+      "id": "islamabad-cda-hospital",
+      "name": "CDA Hospital",
+      "city": "Islamabad",
+      "lat": 33.71661,
+      "lng": 73.07999,
+      "osm": "way/23635809"
+    },
+    {
+      "id": "islamabad-kulsum-international-hospital",
+      "name": "Kulsum International Hospital",
+      "city": "Islamabad",
+      "lat": 33.71809,
+      "lng": 73.07275,
+      "osm": "node/4954775564"
+    },
+    {
+      "id": "islamabad-maroof-international-hospital",
+      "name": "Maroof International Hospital",
+      "city": "Islamabad",
+      "lat": 33.69747,
+      "lng": 73.01183,
+      "osm": "way/556277383"
+    },
+    {
+      "id": "islamabad-nescom-hospital",
+      "name": "NESCOM Hospital",
+      "city": "Islamabad",
+      "lat": 33.64904,
+      "lng": 73.01741,
+      "osm": "node/2656259979"
+    },
+    {
+      "id": "islamabad-pakistan-institute-of-medical-sciences-pims",
+      "name": "Pakistan Institute of Medical Sciences (PIMS)",
+      "city": "Islamabad",
+      "lat": 33.70227,
+      "lng": 73.05253,
+      "osm": "way/22328601"
+    },
+    {
+      "id": "islamabad-quaid-e-azam-international-hospital",
+      "name": "Quaid-e-Azam International Hospital",
+      "city": "Islamabad",
+      "lat": 33.62509,
+      "lng": 72.97316,
+      "osm": "way/235084098"
+    },
+    {
+      "id": "islamabad-shifa-international-hospital",
+      "name": "Shifa International Hospital",
+      "city": "Islamabad",
+      "lat": 33.67594,
+      "lng": 73.06655,
+      "osm": "way/23040333"
+    },
+    {
+      "id": "rawalpindi-armed-forces-institute-of-cardiology",
+      "name": "Armed Forces Institute of Cardiology",
+      "city": "Rawalpindi",
+      "lat": 33.59712,
+      "lng": 73.04505,
+      "osm": "way/23615388"
+    },
+    {
+      "id": "rawalpindi-benazir-bhutto-hospital",
+      "name": "Benazir Bhutto Hospital",
+      "city": "Rawalpindi",
+      "lat": 33.62699,
+      "lng": 73.07129,
+      "osm": "way/23013910"
+    },
+    {
+      "id": "rawalpindi-combined-military-hospital-cmh",
+      "name": "Combined Military Hospital (CMH)",
+      "city": "Rawalpindi",
+      "lat": 33.58023,
+      "lng": 73.04969,
+      "osm": "way/26270386"
+    },
+    {
+      "id": "rawalpindi-district-headquarters-hospital",
+      "name": "District Headquarters Hospital",
+      "city": "Rawalpindi",
+      "lat": 33.6126,
+      "lng": 73.05314,
+      "osm": "way/23615365"
+    },
+    {
+      "id": "rawalpindi-fauji-foundation-hospital",
+      "name": "Fauji Foundation Hospital",
+      "city": "Rawalpindi",
+      "lat": 33.55239,
+      "lng": 73.09544,
+      "osm": "way/998136388"
+    },
+    {
+      "id": "rawalpindi-hearts-international-hospital",
+      "name": "Hearts International Hospital",
+      "city": "Rawalpindi",
+      "lat": 33.58953,
+      "lng": 73.05945,
+      "osm": "way/236166896"
+    },
+    {
+      "id": "rawalpindi-holy-family-hospital",
+      "name": "Holy Family Hospital",
+      "city": "Rawalpindi",
+      "lat": 33.64072,
+      "lng": 73.05698,
+      "osm": "way/23131106"
+    },
+    {
+      "id": "rawalpindi-maryam-memorial-hospital",
+      "name": "Maryam Memorial Hospital",
+      "city": "Rawalpindi",
+      "lat": 33.54945,
+      "lng": 73.12408,
+      "osm": "node/14481656488"
+    },
+    {
+      "id": "rawalpindi-military-hospital-mh",
+      "name": "Military Hospital (MH)",
+      "city": "Rawalpindi",
+      "lat": 33.59571,
+      "lng": 73.04336,
+      "osm": "relation/3094969"
+    },
+    {
+      "id": "rawalpindi-railway-general-hospital",
+      "name": "Railway General Hospital",
+      "city": "Rawalpindi",
+      "lat": 33.61914,
+      "lng": 73.03408,
+      "osm": "node/5259747058"
+    },
+    {
+      "id": "rawalpindi-rawalpindi-institute-of-cardiology",
+      "name": "Rawalpindi Institute of Cardiology",
+      "city": "Rawalpindi",
+      "lat": 33.61561,
+      "lng": 73.08065,
+      "osm": "way/229815093"
+    }
+  ]
+}
