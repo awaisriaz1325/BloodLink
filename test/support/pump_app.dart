@@ -11,6 +11,7 @@ import 'package:bloodlink/features/responses/data/firestore_response_repository.
 import 'package:bloodlink/features/profile/data/firestore_profile_repository.dart';
 import 'package:bloodlink/features/requests/data/firestore_request_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -37,6 +38,7 @@ Future<ProviderContainer> pumpApp(
   FakeLocationService? location,
   FakeResponseRepository? responses,
   DateTime Function()? clock,
+  List<Override> overrides = const [],
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -61,6 +63,7 @@ Future<ProviderContainer> pumpApp(
         testHospitalCatalogOverride,
         // No map tile downloads in tests.
         mapTileLayerProvider.overrideWithValue(const SizedBox.shrink()),
+        ...overrides,
       ],
       child: const BloodLinkApp(),
     ),

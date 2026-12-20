@@ -6,6 +6,7 @@ import 'package:bloodlink/features/location/presentation/location_providers.dart
 import 'package:bloodlink/features/matching/domain/eligibility.dart';
 import 'package:bloodlink/features/matching/domain/matcher.dart';
 import 'package:bloodlink/features/requests/presentation/request_providers.dart';
+import 'package:bloodlink/features/responses/presentation/response_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// What "For me" shows: a reason it can't, or the matches.
@@ -50,6 +51,7 @@ final matchStateProvider = Provider<AsyncValue<MatchState>>((ref) {
     );
   }
   final radiusKm = ref.watch(matchRadiusKmProvider).toDouble();
+  final dismissed = ref.watch(dismissedRequestIdsProvider);
   final nearby = ref.watch(
     nearbyRequestsProvider((
       center: _snap(here),
@@ -58,13 +60,16 @@ final matchStateProvider = Provider<AsyncValue<MatchState>>((ref) {
   );
   return nearby.whenData(
     (requests) => MatchState(
-      matches: findMatches(
-        me: profile,
-        at: here,
-        requests: requests,
-        radiusKm: radiusKm,
-        now: now,
-      ),
+      matches: [
+        for (final m in findMatches(
+          me: profile,
+          at: here,
+          requests: requests,
+          radiusKm: radiusKm,
+          now: now,
+        ))
+          if (!dismissed.contains(m.request.id)) m,
+      ],
     ),
   );
 });

@@ -9,6 +9,7 @@ import 'package:bloodlink/features/requests/data/firestore_request_repository.da
 import 'package:bloodlink/features/requests/domain/blood_request.dart';
 import 'package:bloodlink/features/requests/presentation/request_card.dart';
 import 'package:bloodlink/features/requests/presentation/request_providers.dart';
+import 'package:bloodlink/features/responses/presentation/donor_response_panel.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -150,16 +151,8 @@ class RequestDetailScreen extends ConsumerWidget {
                   child: const Text('Cancel request'),
                 ),
               ],
-            ] else if (r.requesterUid != myUid && r.isLiveAt(now))
-              const Card(
-                child: ListTile(
-                  leading: Icon(Icons.info_outline),
-                  title: Text('Offering to donate is coming soon'),
-                  subtitle: Text(
-                    'Contact details stay private until both sides agree.',
-                  ),
-                ),
-              ),
+            ] else if (r.requesterUid != myUid)
+              DonorResponsePanel(request: r),
           ],
         ),
         AsyncData() => const EmptyState(

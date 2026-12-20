@@ -14,6 +14,7 @@ import 'package:bloodlink/features/matching/presentation/match_providers.dart';
 import 'package:bloodlink/features/requests/domain/blood_request.dart';
 import 'package:bloodlink/features/requests/presentation/request_card.dart';
 import 'package:bloodlink/features/requests/presentation/request_providers.dart';
+import 'package:bloodlink/features/responses/presentation/response_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -48,6 +49,7 @@ class _RequestsFeedScreenState extends ConsumerState<RequestsFeedScreen> {
       ),
       body: Column(
         children: [
+          const _TripBanners(),
           if (donates)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -203,5 +205,39 @@ class _ForMeList extends ConsumerWidget {
       ),
       _ => const Center(child: CircularProgressIndicator()),
     };
+  }
+}
+
+/// The donor's confirmed trips, pinned above the feed.
+class _TripBanners extends ConsumerWidget {
+  const _TripBanners();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final trips = ref.watch(myActiveTripsProvider);
+    if (trips.isEmpty) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Column(
+        children: [
+          for (final trip in trips)
+            Card(
+              color: scheme.primaryContainer,
+              child: ListTile(
+                leading: const Icon(Icons.directions_car),
+                title: Text(
+                  'Your trip to '
+                  '${ref.watch(requestProvider(trip.requestId)).value?.hospitalName ?? 'the hospital'}'
+                  ' · ${trip.status.label}',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () =>
+                    context.go(AppRoutes.requestDetail(trip.requestId)),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }

@@ -12,8 +12,9 @@ abstract interface class LocationService {
   /// Shows Android's permission prompt when it can still be shown.
   Future<LocationAccess> request();
 
-  /// Position updates while the app is open.
-  Stream<GeoCoord> positions();
+  /// Position updates while the app is open. [precise] is for a donor on
+  /// the way to a hospital: finer and more frequent, so arrival is noticed.
+  Stream<GeoCoord> positions({bool precise = false});
 
   Future<void> openAppSettings();
   Future<void> openLocationSettings();

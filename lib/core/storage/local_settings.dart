@@ -17,6 +17,15 @@ abstract interface class LocalSettings {
   /// How far "For me" looks, in km. Defaults to 10.
   int get matchRadiusKm;
   Future<void> setMatchRadiusKm(int km);
+
+  /// Requests this donor offered to help with, so trips survive restarts.
+  Set<String> get offeredRequestIds;
+  Future<void> addOfferedRequest(String id);
+  Future<void> removeOfferedRequest(String id);
+
+  /// Requests this donor hid with "Not for me". Stays on the phone.
+  Set<String> get dismissedRequestIds;
+  Future<void> dismissRequest(String id);
 }
 
 /// [LocalSettings] backed by SharedPreferences.
@@ -27,6 +36,8 @@ class SharedPrefsLocalSettings implements LocalSettings {
   static const String themeModeKey = 'theme_mode';
   static const String areaHospitalIdKey = 'area_hospital_id';
   static const String matchRadiusKmKey = 'match_radius_km';
+  static const String offeredRequestIdsKey = 'offered_request_ids';
+  static const String dismissedRequestIdsKey = 'dismissed_request_ids';
 
   final SharedPreferencesWithCache _prefs;
 
@@ -38,6 +49,8 @@ class SharedPrefsLocalSettings implements LocalSettings {
           themeModeKey,
           areaHospitalIdKey,
           matchRadiusKmKey,
+          offeredRequestIdsKey,
+          dismissedRequestIdsKey,
         },
       ),
     );
@@ -76,6 +89,29 @@ class SharedPrefsLocalSettings implements LocalSettings {
 
   @override
   Future<void> setMatchRadiusKm(int km) => _prefs.setInt(matchRadiusKmKey, km);
+
+  Set<String> _ids(String key) => {...?_prefs.getStringList(key)};
+
+  Future<void> _setIds(String key, Set<String> ids) =>
+      _prefs.setStringList(key, ids.toList());
+
+  @override
+  Set<String> get offeredRequestIds => _ids(offeredRequestIdsKey);
+
+  @override
+  Future<void> addOfferedRequest(String id) =>
+      _setIds(offeredRequestIdsKey, offeredRequestIds..add(id));
+
+  @override
+  Future<void> removeOfferedRequest(String id) =>
+      _setIds(offeredRequestIdsKey, offeredRequestIds..remove(id));
+
+  @override
+  Set<String> get dismissedRequestIds => _ids(dismissedRequestIdsKey);
+
+  @override
+  Future<void> dismissRequest(String id) =>
+      _setIds(dismissedRequestIdsKey, dismissedRequestIds..add(id));
 }
 
 /// Overridden in `main()` with a ready [SharedPrefsLocalSettings], and in

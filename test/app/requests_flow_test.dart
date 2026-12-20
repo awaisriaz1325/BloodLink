@@ -5,6 +5,7 @@ import 'package:bloodlink/features/profile/domain/user_profile.dart';
 import 'package:bloodlink/features/profile/domain/user_role.dart';
 import 'package:bloodlink/features/requests/domain/blood_request.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:bloodlink/features/responses/presentation/donor_response_panel.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -151,7 +152,7 @@ void main() {
 
       expect(find.text('2 units of A+'), findsOneWidget);
       expect(find.text('Not yet verified by hospital staff'), findsOneWidget);
-      await _scrollTo(tester, find.text('Offering to donate is coming soon'));
+      await _scrollTo(tester, find.byType(DonorResponsePanel));
       expect(find.text('Mark fulfilled'), findsNothing);
       expect(cardHero, findsOneWidget); // now on the detail screen
     });

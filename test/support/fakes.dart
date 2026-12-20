@@ -38,6 +38,22 @@ class FakeLocalSettings implements LocalSettings {
   Future<void> setMatchRadiusKm(int km) async => matchRadiusKm = km;
 
   @override
+  final Set<String> offeredRequestIds = {};
+
+  @override
+  Future<void> addOfferedRequest(String id) async => offeredRequestIds.add(id);
+
+  @override
+  Future<void> removeOfferedRequest(String id) async =>
+      offeredRequestIds.remove(id);
+
+  @override
+  final Set<String> dismissedRequestIds = {};
+
+  @override
+  Future<void> dismissRequest(String id) async => dismissedRequestIds.add(id);
+
+  @override
   bool onboardingSeen;
 
   @override
@@ -67,6 +83,9 @@ class FakeLocationService implements LocationService {
   int appSettingsOpened = 0;
   int locationSettingsOpened = 0;
 
+  /// The `precise` flag of the latest [positions] call.
+  bool? lastPrecise;
+
   @override
   Future<LocationAccess> check() async => access;
 
@@ -78,7 +97,10 @@ class FakeLocationService implements LocationService {
   }
 
   @override
-  Stream<GeoCoord> positions() => positionsController.stream;
+  Stream<GeoCoord> positions({bool precise = false}) {
+    lastPrecise = precise;
+    return positionsController.stream;
+  }
 
   @override
   Future<void> openAppSettings() async => appSettingsOpened++;
@@ -460,9 +482,13 @@ class FakeResponseRepository implements ResponseRepository {
     );
   }
 
+  /// When set, counting waits for it, like a slow network write.
+  Future<void>? countGate;
+
   @override
   Future<void> countDonation(DonorResponse r, {required bool critical}) async {
     calls.add('count ${r.donorUid} ${r.requestId} critical=$critical');
+    await countGate;
     put(_with(_current(r), counted: true));
   }
 }

@@ -36,10 +36,18 @@ class GeolocatorLocationService implements LocationService {
     return _map(await Geolocator.requestPermission());
   }
 
+  /// While travelling: high accuracy, a reading about every 25 m, enough to
+  /// notice arriving within 150 m of the hospital.
+  static const LocationSettings tripSettings = LocationSettings(
+    accuracy: LocationAccuracy.high,
+    distanceFilter: 25,
+  );
+
   @override
-  Stream<GeoCoord> positions() =>
-      Geolocator.getPositionStream(locationSettings: settings)
-          .map((p) => GeoCoord(p.latitude, p.longitude));
+  Stream<GeoCoord> positions({bool precise = false}) =>
+      Geolocator.getPositionStream(
+        locationSettings: precise ? tripSettings : settings,
+      ).map((p) => GeoCoord(p.latitude, p.longitude));
 
   @override
   Future<void> openAppSettings() => Geolocator.openAppSettings();
