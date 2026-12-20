@@ -89,6 +89,18 @@ Note: from Flutter 3.47, Material widgets come from the
 `material_ui` package (`package:material_ui/material_ui.dart`), not
 `package:flutter/material.dart`, which is deprecated.
 
+## Signing keys
+
+`android/app/debug.keystore` is a shared **debug-only** key, committed on
+purpose so every machine signs test builds the same way and one SHA-1 in
+Firebase covers them all (Google sign-in needs it):
+
+- SHA-1: `A5:5B:0B:AC:45:8D:D6:79:E5:20:D2:61:57:43:1A:FF:35:A7:D1:20`
+- SHA-256: `EE:53:FE:6B:5A:12:D8:2C:25:33:C7:8B:46:A3:48:E0:3E:24:49:92:6C:8C:DC:F0:1C:82:A8:E9:76:3E:EA:5C`
+
+It must never sign a Play Store release. Phase 8 adds a secret release key
+that stays out of git.
+
 ## Secrets
 
 Never commit `google-services.json`, `firebase_options.dart`, keystores,

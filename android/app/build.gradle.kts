@@ -29,10 +29,24 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        // Shared DEBUG-ONLY key, committed on purpose so every cloud session
+        // and every developer machine signs with the same key, and one SHA-1
+        // in Firebase covers them all (needed for Google sign-in).
+        // Never use it for a Play Store release: Phase 8 adds a secret
+        // release key that stays out of git.
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
+            // TODO(phase-8): Replace with a secret release signing config.
+            // Signing with the shared debug key until then, so test APKs work.
             signingConfig = signingConfigs.getByName("debug")
         }
     }

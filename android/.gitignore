@@ -12,3 +12,6 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+# Exception: the shared debug-only key (see app/build.gradle.kts).
+!app/debug.keystore

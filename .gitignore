@@ -58,3 +58,5 @@ key.properties
 .env
 .env.*
 *service-account*.json
+# Exception: the shared debug-only key (see android/app/build.gradle.kts).
+!android/app/debug.keystore
