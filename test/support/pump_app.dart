@@ -7,6 +7,7 @@ import 'package:bloodlink/features/auth/data/firebase_auth_repository.dart';
 import 'package:bloodlink/features/hospitals/data/asset_hospital_repository.dart';
 import 'package:bloodlink/features/location/presentation/location_providers.dart';
 import 'package:bloodlink/features/radar/presentation/map_tiles.dart';
+import 'package:bloodlink/features/responses/data/firestore_response_repository.dart';
 import 'package:bloodlink/features/profile/data/firestore_profile_repository.dart';
 import 'package:bloodlink/features/requests/data/firestore_request_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,6 +35,7 @@ Future<ProviderContainer> pumpApp(
   FakeProfileRepository? profiles,
   FakeRequestRepository? requests,
   FakeLocationService? location,
+  FakeResponseRepository? responses,
   DateTime Function()? clock,
 }) async {
   await tester.pumpWidget(
@@ -50,6 +52,9 @@ Future<ProviderContainer> pumpApp(
           requests ?? FakeRequestRepository(),
         ),
         clockProvider.overrideWithValue(clock ?? () => testNow),
+        responseRepositoryProvider.overrideWithValue(
+          responses ?? FakeResponseRepository(),
+        ),
         locationServiceProvider.overrideWithValue(
           location ?? FakeLocationService(),
         ),

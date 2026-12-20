@@ -1,5 +1,9 @@
 import 'dart:async';
 
+import 'package:bloodlink/features/responses/domain/donor_response.dart';
+import 'package:bloodlink/features/responses/domain/response_repository.dart';
+import 'package:bloodlink/features/matching/domain/distance_band.dart';
+import 'package:bloodlink/features/profile/domain/blood_group.dart';
 import 'package:bloodlink/features/location/domain/location_service.dart';
 import 'package:bloodlink/core/geo/geo_coord.dart';
 import 'package:bloodlink/core/storage/local_settings.dart';
@@ -303,5 +307,162 @@ class FakeRequestRepository implements RequestRepository {
   Future<void> clearStaleLock(String uid) async {
     locks.remove(uid);
     _changes.add(null);
+  }
+}
+
+/// In-memory [ResponseRepository] that records calls and applies them.
+class FakeResponseRepository implements ResponseRepository {
+  FakeResponseRepository([Iterable<DonorResponse> initial = const []]) {
+    for (final r in initial) {
+      responses[(r.requestId, r.donorUid)] = r;
+    }
+  }
+
+  final responses = <(String, String), DonorResponse>{};
+
+  /// Shared cards by (requestId, donorUid, ofUid).
+  final contacts = <(String, String, String), ContactCard>{};
+  final calls = <String>[];
+  final _changes = StreamController<void>.broadcast();
+
+  Stream<T> _watch<T>(T Function() read) async* {
+    yield read();
+    yield* _changes.stream.map((_) => read());
+  }
+
+  /// Replaces a response as if the other phone changed it.
+  void put(DonorResponse r) {
+    responses[(r.requestId, r.donorUid)] = r;
+    _changes.add(null);
+  }
+
+  DonorResponse _with(
+    DonorResponse r, {
+    ResponseStatus? status,
+    DistanceBand? liveBand,
+    int? etaMinutes,
+    bool clearProgress = false,
+    Side? cancelledBy,
+    bool? counted,
+  }) => DonorResponse(
+    requestId: r.requestId,
+    donorUid: r.donorUid,
+    donorName: r.donorName,
+    bloodGroup: r.bloodGroup,
+    offerBand: r.offerBand,
+    status: status ?? r.status,
+    liveBand: clearProgress ? null : liveBand ?? r.liveBand,
+    etaMinutes: clearProgress ? null : etaMinutes ?? r.etaMinutes,
+    cancelledBy: cancelledBy ?? r.cancelledBy,
+    counted: counted ?? r.counted,
+    updatedAt: DateTime(2026, 12, 20, 12),
+  );
+
+  DonorResponse _current(DonorResponse r) =>
+      responses[(r.requestId, r.donorUid)] ?? r;
+
+  @override
+  Stream<List<DonorResponse>> watchResponses(String requestId) => _watch(
+    () => [
+      for (final r in responses.values)
+        if (r.requestId == requestId) r,
+    ],
+  );
+
+  @override
+  Stream<DonorResponse?> watchResponse(String requestId, String donorUid) =>
+      _watch(() => responses[(requestId, donorUid)]);
+
+  @override
+  Stream<ContactCard?> watchContact(
+    String requestId,
+    String donorUid,
+    String ofUid,
+  ) => _watch(() {
+    final r = responses[(requestId, donorUid)];
+    if (r == null || !r.contactsVisible) return null;
+    return contacts[(requestId, donorUid, ofUid)];
+  });
+
+  @override
+  Future<void> offer({
+    required BloodRequest request,
+    required String donorUid,
+    required String donorName,
+    required BloodGroup bloodGroup,
+    required DistanceBand band,
+    required ContactCard myContact,
+  }) async {
+    calls.add('offer ${request.id} ${band.name} ${myContact.phone}');
+    contacts[(request.id, donorUid, donorUid)] = myContact;
+    put(
+      DonorResponse(
+        requestId: request.id,
+        donorUid: donorUid,
+        donorName: donorName,
+        bloodGroup: bloodGroup,
+        offerBand: band,
+        status: ResponseStatus.offered,
+        updatedAt: DateTime(2026, 12, 20, 12),
+      ),
+    );
+  }
+
+  @override
+  Future<void> confirm(
+    DonorResponse r, {
+    required String requesterUid,
+    required ContactCard myContact,
+  }) async {
+    calls.add('confirm ${r.donorUid} ${myContact.name} ${myContact.phone}');
+    contacts[(r.requestId, r.donorUid, requesterUid)] = myContact;
+    put(_with(_current(r), status: ResponseStatus.confirmed));
+  }
+
+  @override
+  Future<void> decline(DonorResponse r) async {
+    calls.add('decline ${r.donorUid}');
+    put(_with(_current(r), status: ResponseStatus.declined));
+  }
+
+  @override
+  Future<void> setStatus(DonorResponse r, ResponseStatus to) async {
+    calls.add('status ${r.donorUid} ${to.wire}');
+    put(
+      _with(
+        _current(r),
+        status: to,
+        clearProgress: to != ResponseStatus.enRoute,
+      ),
+    );
+  }
+
+  @override
+  Future<void> updateProgress(
+    DonorResponse r, {
+    required DistanceBand band,
+    required int etaMinutes,
+  }) async {
+    calls.add('progress ${r.donorUid} ${band.name} $etaMinutes');
+    put(_with(_current(r), liveBand: band, etaMinutes: etaMinutes));
+  }
+
+  @override
+  Future<void> cancel(DonorResponse r, Side by) async {
+    calls.add('cancel ${r.donorUid} ${by.name}');
+    put(
+      _with(
+        _current(r),
+        status: ResponseStatus.cancelled,
+        cancelledBy: by,
+        clearProgress: true,
+      ),
+    );
+  }
+
+  @override
+  Future<void> countDonation(DonorResponse r, {required bool critical}) async {
+    calls.add('count ${r.donorUid} ${r.requestId} critical=$critical');
+    put(_with(_current(r), counted: true));
   }
 }

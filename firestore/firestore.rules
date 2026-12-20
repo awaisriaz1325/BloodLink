@@ -1,6 +1,7 @@
 rules_version = '2';
 
-// BloodLink Firestore security rules, v3 (Phase 3: request locations).
+// BloodLink Firestore security rules, v4 (Phase 4: responses, self-shared
+// contacts, donation counts).
 // Deny by default: anything not matched below is refused.
 // Source of truth is this file; tests live in firestore/test/.
 service cloud.firestore {
@@ -26,7 +27,8 @@ service cloud.firestore {
     function validProfile(data) {
       return data.keys().hasOnly([
           'displayName', 'role', 'bloodGroup', 'available',
-          'lastDonationAt', 'createdAt', 'updatedAt'])
+          'lastDonationAt', 'createdAt', 'updatedAt',
+          'donationCount', 'criticalCount', 'lastCountedRequestId'])
         && data.keys().hasAll([
           'displayName', 'role', 'available', 'createdAt', 'updatedAt'])
         && data.displayName is string
@@ -42,6 +44,14 @@ service cloud.firestore {
             || (data.lastDonationAt is timestamp
                 && data.lastDonationAt <= request.time))
         && data.updatedAt == request.time;
+    }
+
+    // Counters a normal profile save must leave alone.
+    function sameCounts(before, after) {
+      return after.get('donationCount', 0) == before.get('donationCount', 0)
+        && after.get('criticalCount', 0) == before.get('criticalCount', 0)
+        && after.get('lastCountedRequestId', null)
+             == before.get('lastCountedRequestId', null);
     }
 
     function validContact(data) {
@@ -65,6 +75,176 @@ service cloud.firestore {
 
     function requestPath(id) {
       return /databases/$(database)/documents/requests/$(id);
+    }
+
+    function responsePath(rid, donorUid) {
+      return /databases/$(database)/documents/requests/$(rid)/responses/$(donorUid);
+    }
+
+    function contactPath(rid, donorUid, ownerUid) {
+      return /databases/$(database)/documents/requests/$(rid)/responses/$(donorUid)/contacts/$(ownerUid);
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    // The signed-in user's own private number.
+    function myPhone() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)/private/contact).data.phone;
+    }
+
+    // Recipient group -> groups whose red cells it can receive.
+    // Mirrors MedicalConfig.redCellDonors. TODO(verify): official source.
+    function canReceiveFrom() {
+      return {
+        'O-': ['O-'],
+        'O+': ['O+', 'O-'],
+        'A-': ['A-', 'O-'],
+        'A+': ['A+', 'A-', 'O+', 'O-'],
+        'B-': ['B-', 'O-'],
+        'B+': ['B+', 'B-', 'O+', 'O-'],
+        'AB-': ['AB-', 'A-', 'B-', 'O-'],
+        'AB+': ['AB+', 'AB-', 'A+', 'A-', 'B+', 'B-', 'O+', 'O-']
+      };
+    }
+
+    // Distance bands, never distances (DistanceBand.name in the app).
+    function validBand(band) {
+      return band in ['under2', 'from2to5', 'from5to10', 'from10to20', 'over20'];
+    }
+
+    // Donated within the last 84 days (MedicalConfig, TODO(verify)).
+    function inDonationGap(profile) {
+      return profile.get('lastDonationAt', null) != null
+        && profile.lastDonationAt > request.time - duration.value(84, 'd');
+    }
+
+    // A fresh offer as the app writes it, by an eligible, compatible donor
+    // who is not the requester, on an open request, with their own card.
+    function validOffer(rid, donorUid, data) {
+      let rq = get(requestPath(rid)).data;
+      let me = get(userPath(donorUid)).data;
+      return data.keys().hasOnly([
+          'donorUid', 'donorName', 'bloodGroup', 'offerBand', 'status',
+          'liveBand', 'etaMinutes', 'cancelledBy', 'counted', 'createdAt',
+          'updatedAt'])
+        && data.keys().hasAll([
+          'donorUid', 'donorName', 'bloodGroup', 'offerBand', 'status',
+          'liveBand', 'etaMinutes', 'cancelledBy', 'counted', 'createdAt',
+          'updatedAt'])
+        && data.donorUid == donorUid
+        && data.donorName is string
+        && data.donorName.size() >= 1
+        && data.donorName.size() <= 60
+        && validBand(data.offerBand)
+        && data.status == 'offered'
+        && data.liveBand == null
+        && data.etaMinutes == null
+        && data.cancelledBy == null
+        && data.counted == false
+        && data.createdAt == request.time
+        && data.updatedAt == request.time
+        && rq.requesterUid != donorUid
+        && rq.status == 'open'
+        && rq.expiresAt > request.time
+        && me.role in ['donor', 'both']
+        && me.available == true
+        && !inDonationGap(me)
+        && me.get('bloodGroup', null) == data.bloodGroup
+        && data.bloodGroup in canReceiveFrom()[rq.bloodGroup]
+        && existsAfter(contactPath(rid, donorUid, donorUid));
+    }
+
+    // Statuses in which the two people can see each other's numbers.
+    function contactsOpen(status) {
+      return status in ['confirmed', 'en_route', 'arrived', 'donated'];
+    }
+
+    // Only these may ever change on a response; identity never does.
+    function responseDiff() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    function noProgress() {
+      return request.resource.data.liveBand == null
+        && request.resource.data.etaMinutes == null;
+    }
+
+    function moveTo(from, to) {
+      return resource.data.status in from
+        && request.resource.data.status == to
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // Requester: confirm (sharing their own card in the same batch) or
+    // decline a fresh offer; confirm a donation once the donor came.
+    function requesterMove(rid, donorUid) {
+      return (moveTo(['offered'], 'confirmed')
+            && responseDiff().hasOnly(['status', 'updatedAt'])
+            && get(requestPath(rid)).data.status == 'open'
+            && existsAfter(contactPath(rid, donorUid, request.auth.uid)))
+        || (moveTo(['offered'], 'declined')
+            && responseDiff().hasOnly(['status', 'updatedAt']))
+        || (moveTo(['confirmed', 'en_route', 'arrived'], 'donated')
+            && responseDiff().hasOnly(['status', 'liveBand', 'etaMinutes', 'updatedAt'])
+            && noProgress())
+        || (moveTo(['offered', 'confirmed', 'en_route', 'arrived'], 'cancelled')
+            && responseDiff().hasOnly(['status', 'cancelledBy', 'liveBand', 'etaMinutes', 'updatedAt'])
+            && request.resource.data.cancelledBy == 'requester'
+            && noProgress());
+    }
+
+    // Donor: travel after confirmation, report a band and ETA on the way,
+    // arrive, cancel, and count a confirmed donation once.
+    function donorMove(rid, donorUid) {
+      return (moveTo(['confirmed'], 'en_route')
+            && responseDiff().hasOnly(['status', 'updatedAt']))
+        || (moveTo(['confirmed', 'en_route'], 'arrived')
+            && responseDiff().hasOnly(['status', 'liveBand', 'etaMinutes', 'updatedAt'])
+            && noProgress())
+        || (resource.data.status == 'en_route'
+            && request.resource.data.status == 'en_route'
+            && responseDiff().hasOnly(['liveBand', 'etaMinutes', 'updatedAt'])
+            && validBand(request.resource.data.liveBand)
+            && request.resource.data.etaMinutes is int
+            && request.resource.data.etaMinutes >= 0
+            && request.resource.data.etaMinutes <= 600
+            && request.resource.data.updatedAt == request.time)
+        || (moveTo(['offered', 'confirmed', 'en_route', 'arrived'], 'cancelled')
+            && responseDiff().hasOnly(['status', 'cancelledBy', 'liveBand', 'etaMinutes', 'updatedAt'])
+            && request.resource.data.cancelledBy == 'donor'
+            && noProgress())
+        || (resource.data.status == 'donated'
+            && resource.data.counted == false
+            && request.resource.data.counted == true
+            && responseDiff().hasOnly(['counted', 'updatedAt'])
+            && request.resource.data.updatedAt == request.time
+            && getAfter(userPath(donorUid)).data.get('lastCountedRequestId', null) == rid);
+    }
+
+    // The donor's own counter moves by exactly one donation, for a response
+    // that is donated and being marked counted in this same batch.
+    function validCount(uid) {
+      let before = resource.data;
+      let after = request.resource.data;
+      let rid = after.get('lastCountedRequestId', '');
+      let resp = responsePath(rid, uid);
+      return rid is string
+        && rid.size() >= 1
+        && rid != before.get('lastCountedRequestId', null)
+        && request.resource.data.diff(before).affectedKeys().hasOnly([
+          'donationCount', 'criticalCount', 'lastDonationAt',
+          'lastCountedRequestId', 'updatedAt'])
+        && exists(resp)
+        && get(resp).data.status == 'donated'
+        && get(resp).data.counted == false
+        && getAfter(resp).data.counted == true
+        && after.donationCount == before.get('donationCount', 0) + 1
+        && after.criticalCount == before.get('criticalCount', 0)
+             + (get(requestPath(rid)).data.urgency == 'critical' ? 1 : 0)
+        && after.lastDonationAt == request.time
+        && after.updatedAt == request.time;
     }
 
     // The hospital's public location, in the shape geoflutterfire_plus
@@ -143,6 +323,47 @@ service cloud.firestore {
 
       // Requests are kept for history; staff tools come in Phase 6.
       allow delete: if false;
+
+      // Offers to help. The donor and the requester read them; nobody else.
+      match /responses/{donorUid} {
+        allow read: if signedIn()
+          && (request.auth.uid == donorUid
+              || get(requestPath(requestId)).data.requesterUid == request.auth.uid);
+
+        allow create: if isSelf(donorUid)
+          && validOffer(requestId, donorUid, request.resource.data);
+
+        allow update: if signedIn()
+          && ((request.auth.uid == donorUid && donorMove(requestId, donorUid))
+              || (get(requestPath(requestId)).data.requesterUid == request.auth.uid
+                  && requesterMove(requestId, donorUid)));
+
+        allow delete: if false;
+
+        // Each side writes its own card, holding its real private number.
+        // Both cards are readable by the two of them only while the
+        // response is confirmed or later, and never after a cancel.
+        match /contacts/{ownerUid} {
+          allow read: if signedIn()
+            && (request.auth.uid == donorUid
+                || get(requestPath(requestId)).data.requesterUid == request.auth.uid)
+            && contactsOpen(get(responsePath(requestId, donorUid)).data.status);
+
+          allow create: if isSelf(ownerUid)
+            && request.resource.data.keys().hasOnly(['name', 'phone'])
+            && request.resource.data.keys().hasAll(['name', 'phone'])
+            && request.resource.data.name is string
+            && request.resource.data.name.size() >= 1
+            && request.resource.data.name.size() <= 60
+            && request.resource.data.phone == myPhone()
+            && ((ownerUid == donorUid
+                 && getAfter(responsePath(requestId, donorUid)).data.status == 'offered')
+                || (get(requestPath(requestId)).data.requesterUid == ownerUid
+                    && getAfter(responsePath(requestId, donorUid)).data.status == 'confirmed'));
+
+          allow update, delete: if false;
+        }
+      }
     }
 
     // Points at the owner's one open request.
@@ -174,15 +395,20 @@ service cloud.firestore {
       allow read: if isSelf(uid);
       allow create: if isSelf(uid)
         && validProfile(request.resource.data)
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        && sameCounts({}, request.resource.data);
+      // A normal save leaves the counters alone; only the counting batch,
+      // checked against the donated response, moves them.
       allow update: if isSelf(uid)
-        && validProfile(request.resource.data)
-        && request.resource.data.createdAt == resource.data.createdAt;
+        && ((validProfile(request.resource.data)
+             && request.resource.data.createdAt == resource.data.createdAt
+             && sameCounts(resource.data, request.resource.data))
+            || validCount(uid));
       // Account deletion arrives with a Cloud Function in Phase 7.
       allow delete: if false;
 
-      // Phone number and email: only the owner, ever. Phase 4 reveals
-      // them to a matched person through a trusted path, not these rules.
+      // Phone number and email: only the owner, ever. Phase 4 shares a
+      // number by the owner copying it into a response's contact card.
       match /private/{docId} {
         allow read: if isSelf(uid) && docId == 'contact';
         allow create, update: if isSelf(uid)

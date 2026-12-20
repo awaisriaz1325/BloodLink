@@ -194,6 +194,28 @@ describe('users/{uid}/private/contact', () => {
   });
 });
 
+describe('donation counts', () => {
+  test('a normal profile save cannot change them', async () => {
+    const ref = doc(db('alice'), 'users/alice');
+    await assertSucceeds(setDoc(ref, donorProfile()));
+    await assertFails(
+      updateDoc(ref, { donationCount: 5, updatedAt: serverTimestamp() }),
+    );
+    await assertFails(
+      updateDoc(ref, { criticalCount: 1, updatedAt: serverTimestamp() }),
+    );
+    await assertSucceeds(
+      updateDoc(ref, { available: false, updatedAt: serverTimestamp() }),
+    );
+  });
+
+  test('a new profile starts at zero', async () => {
+    await assertFails(
+      setDoc(doc(db('alice'), 'users/alice'), donorProfile({ donationCount: 3 })),
+    );
+  });
+});
+
 describe('everything else', () => {
   test('is denied by default', async () => {
     await assertFails(setDoc(doc(db('alice'), 'donations/d1'), { units: 2 }));
