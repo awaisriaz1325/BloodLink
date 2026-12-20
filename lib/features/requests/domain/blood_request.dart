@@ -1,3 +1,4 @@
+import 'package:bloodlink/core/geo/geo_coord.dart';
 import 'package:bloodlink/features/profile/domain/blood_group.dart';
 
 enum Urgency {
@@ -52,6 +53,7 @@ class BloodRequest {
     required this.verified,
     required this.createdAt,
     required this.expiresAt,
+    this.location,
   });
 
   final String id;
@@ -67,6 +69,9 @@ class BloodRequest {
   final bool verified;
   final DateTime createdAt;
   final DateTime expiresAt;
+
+  /// The hospital's public location; null on requests from before Phase 3.
+  final GeoCoord? location;
 
   String get heroTag => 'request-badge-$id';
 
