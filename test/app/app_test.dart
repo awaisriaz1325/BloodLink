@@ -186,7 +186,8 @@ void main() {
       await tester.tap(find.text('Finish'));
       await tester.pumpAndSettle();
       expect(profiles.saved.single.profile.bloodGroup, BloodGroup.oNegative);
-      expect(find.text('No open requests'), findsOneWidget);
+      // A new donor lands on "For me", which first asks for a location.
+      expect(find.text('Set your location'), findsOneWidget);
     });
 
     testWidgets('an invalid phone number blocks saving', (tester) async {

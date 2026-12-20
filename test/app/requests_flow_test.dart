@@ -41,18 +41,24 @@ BloodRequest _request(
   expiresAt: testNow.add(left),
 );
 
+/// Pumps a signed-in donor. Phase 2's feed tests look at "All"; the
+/// matching tests in matching_flow_test.dart cover "For me".
 Future<void> _pumpSignedIn(
   WidgetTester tester, {
   FakeRequestRepository? requests,
   FakeProfileRepository? profiles,
   DateTime Function()? clock,
-}) => pumpApp(
-  tester,
-  auth: FakeAuthRepository(signedIn: _me),
-  profiles: profiles ?? FakeProfileRepository({'me': _myProfile}),
-  requests: requests,
-  clock: clock,
-);
+}) async {
+  await pumpApp(
+    tester,
+    auth: FakeAuthRepository(signedIn: _me),
+    profiles: profiles ?? FakeProfileRepository({'me': _myProfile}),
+    requests: requests,
+    clock: clock,
+  );
+  await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
+  await tester.pumpAndSettle();
+}
 
 /// The test window is short, so lazily built lists may need a scroll.
 Future<void> _scrollTo(WidgetTester tester, Finder finder) async {

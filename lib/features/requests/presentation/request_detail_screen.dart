@@ -2,6 +2,8 @@ import 'package:bloodlink/app/session/session_providers.dart';
 import 'package:bloodlink/core/format/date_format.dart';
 import 'package:bloodlink/core/time/clock.dart';
 import 'package:bloodlink/core/widgets/empty_state.dart';
+import 'package:bloodlink/features/location/presentation/location_providers.dart';
+import 'package:bloodlink/features/matching/domain/distance_band.dart';
 import 'package:bloodlink/features/profile/presentation/blood_group_chips.dart';
 import 'package:bloodlink/features/requests/data/firestore_request_repository.dart';
 import 'package:bloodlink/features/requests/domain/blood_request.dart';
@@ -59,6 +61,7 @@ class RequestDetailScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final now = ref.watch(nowProvider);
     final myUid = ref.watch(authStateProvider).value?.uid;
+    final here = ref.watch(myLocationProvider)?.coord;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Request')),
@@ -91,6 +94,16 @@ class RequestDetailScreen extends ConsumerWidget {
                     title: Text(r.hospitalName),
                     subtitle: const Text('Hospital'),
                   ),
+                  if ((here, r.location) case (final a?, final b?))
+                    ListTile(
+                      leading: const Icon(Icons.near_me_outlined),
+                      title: Text(switch (DistanceBand.fromKm(
+                        a.distanceKmTo(b),
+                      )) {
+                        DistanceBand.under2 => 'Under 2 km from you',
+                        final band => 'About ${band.label} from you',
+                      }),
+                    ),
                   ListTile(
                     leading: const Icon(Icons.schedule),
                     title: Text(

@@ -1,3 +1,4 @@
+import 'package:bloodlink/features/matching/domain/distance_band.dart';
 import 'package:bloodlink/features/profile/presentation/blood_group_chips.dart';
 import 'package:bloodlink/features/requests/domain/blood_request.dart';
 import 'package:material_ui/material_ui.dart';
@@ -39,6 +40,7 @@ class RequestCard extends StatelessWidget {
     required this.now,
     required this.onTap,
     this.isMine = false,
+    this.band,
     super.key,
   });
 
@@ -46,6 +48,9 @@ class RequestCard extends StatelessWidget {
   final DateTime now;
   final VoidCallback onTap;
   final bool isMine;
+
+  /// How far the hospital is from me, when my location is known.
+  final DistanceBand? band;
 
   @override
   Widget build(BuildContext context) {
@@ -87,6 +92,13 @@ class RequestCard extends StatelessWidget {
                           r.timeLeftLabel(now),
                           style: theme.textTheme.bodySmall,
                         ),
+                        if (band case final band?)
+                          Text(
+                            band == DistanceBand.under2
+                                ? 'Under 2 km away'
+                                : '~${band.label} away',
+                            style: theme.textTheme.bodySmall,
+                          ),
                         if (r.verified)
                           Icon(
                             Icons.verified,
